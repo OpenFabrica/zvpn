@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZVPN 已连接画面：合成版</title>
+<style>
+:root{
+  --desk:#cfd5de;--bg:#ffffff;--side:#e9edf2;--hover:#e3e8ef;--press:#d6dde7;--line:#dbe1e9;--strong:#b9c3d0;
+  --text:#141a24;--muted:#5b6472;--accent:#1a54cc;--fill:#1f5fe0;--tint:#dde8fd;--down:#1f5fe0;--up:#12999a;--quiet:#c6d0dd;
+  --banner:#1c55cf;--banner-soft:#dbe6ff;
+  --shadow:0 0 0 .5px rgba(10,20,40,.24),0 22px 60px rgba(10,20,40,.26);--float:0 0 0 .5px rgba(10,20,40,.2),0 10px 30px rgba(10,20,40,.22);
+}
+[data-theme="dark"]{
+  --desk:#0b0d10;--bg:#1a1d23;--side:#1f2329;--hover:#303641;--press:#3a414d;--line:#343b46;--strong:#4f5968;
+  --text:#eceff4;--muted:#a3acb9;--accent:#8db4ff;--fill:#2f6be6;--tint:#263a5e;--down:#4c86f5;--up:#22a69a;--quiet:#434d5b;
+  --banner:#1a46a8;--banner-soft:#d3e0ff;
+  --shadow:0 0 0 .5px rgba(255,255,255,.2),0 22px 60px rgba(0,0,0,.6);--float:0 0 0 .5px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--desk);color:var(--text);font:13px/1.5 -apple-system,"SF Pro Text","PingFang SC","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px 16px 120px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0}
+h1,p,ul{margin:0;padding:0;list-style:none}
+svg{display:block;flex:none}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.window{position:relative;display:flex;width:820px;height:580px;border-radius:11px;overflow:hidden;background:var(--bg);box-shadow:var(--shadow)}
+.small{width:710px;height:520px}
+.lights{position:absolute;left:20px;top:20px;z-index:3;display:flex;gap:8px}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:0 0 0 .5px rgba(0,0,0,.18)}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.toggle{position:absolute;left:88px;top:12px;z-index:3;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:#fff}
+.toggle:hover{background:rgba(255,255,255,.18)}
+.open .toggle{color:var(--muted)}.open .toggle:hover{background:var(--press)}
+.sidebar{width:0;flex:none;overflow:hidden;background:var(--side);transition:width .18s ease-out}
+.open .sidebar{width:204px}
+.sidebar ul{width:204px;padding:54px 10px 0;display:grid;gap:2px}
+.sidebar li{height:34px;padding:0 10px;border-radius:7px;display:flex;align-items:center;color:var(--muted)}
+.sidebar .on{background:var(--tint);color:var(--accent);font-weight:600}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+
+.banner{flex:none;height:92px;display:flex;align-items:center;gap:22px;padding:0 28px 0 132px;background:var(--banner);color:#fff;transition:padding .18s ease-out}
+.open .banner{padding-left:28px}
+.who{flex:1;min-width:0}
+.who h1{font-size:21px;line-height:1.35;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who p{display:flex;gap:7px;font-size:12px;color:var(--banner-soft);white-space:nowrap;overflow:hidden}
+.who b{color:#fff;font-weight:600}
+.since{text-align:right;white-space:nowrap}
+.since span{display:block;font-size:12px;line-height:1.4;color:var(--banner-soft)}
+.since b{display:block;font-size:26px;line-height:1.2;font-weight:650;letter-spacing:-.015em}
+.cut{height:34px;padding:0 16px;border-radius:7px;background:#fff;color:#1a4fc0;font-weight:600;white-space:nowrap}
+.cut:hover{background:#e6eeff}
+
+.map{flex:1;min-height:0;display:flex;align-items:center;padding:0 28px;position:relative}
+.node{position:relative;width:112px;height:68px;flex:none;display:grid;justify-items:center}
+.open.small .node{width:80px}
+.badge{width:68px;height:68px;border-radius:18px;display:grid;place-items:center;border:1.5px solid var(--strong);background:var(--bg)}
+.gate .badge{background:var(--fill);border-color:var(--fill);color:#fff}
+.node div{position:absolute;top:78px;left:-14px;right:-14px;display:grid;justify-items:center;gap:1px;text-align:center;white-space:nowrap;font-size:12px}
+.node div b{font-size:14px;font-weight:650}
+.link{color:var(--accent);border-radius:5px;padding:1px 6px}.link:hover{background:var(--hover)}
+.muted{color:var(--muted)}
+.lanes{flex:1;min-width:0;display:grid;gap:8px}
+.lane-text{display:grid;justify-items:center;line-height:1.35;white-space:nowrap;font-size:12px}
+.lane-text b{font-size:27px;line-height:1.25;font-weight:650;letter-spacing:-.015em}
+.open.small .lane-text b{font-size:21px}
+.lanes svg{width:100%;height:20px}
+.flow{stroke-dasharray:3 13;animation:flow linear infinite}
+@keyframes flow{to{stroke-dashoffset:-160}}
+.fan{width:58px}
+.small .fan{width:40px}.open.small .fan{width:30px}
+.networks{width:128px;flex:none}
+.networks li{height:38px;display:flex;align-items:center;padding-left:9px;white-space:nowrap}
+.networks .link{margin-left:-6px}
+.sheet{position:absolute;right:20px;top:16px;bottom:16px;width:212px;z-index:4;display:flex;flex-direction:column;border-radius:10px;background:var(--bg);box-shadow:var(--float)}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 8px 14px;font-weight:600;border-bottom:1px solid var(--line)}
+.sheet ul{overflow:auto;padding:6px 14px;line-height:2}
+
+.review{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap;justify-content:center;gap:7px 12px;width:max-content;max-width:calc(100vw - 20px);padding:9px 12px;border-radius:11px;background:var(--bg);box-shadow:var(--float);font-size:12px}
+.review div{display:flex;padding:2px;border-radius:8px;background:var(--hover)}
+.review button{height:24px;padding:0 10px;border-radius:6px;color:var(--muted);white-space:nowrap}
+.review [aria-pressed="true"]{background:var(--fill);color:#fff;font-weight:600}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}.sidebar,.banner{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="review" id="review" aria-label="审稿控制"></div>
+<script>
+const SEVEN = ["10.20.0.0/16","10.30.0.0/16","10.48.12.0/24","172.18.0.0/16","172.20.4.0/22","192.168.60.0/24","192.168.72.0/24"];
+const ROUTES = { seven: SEVEN, one: SEVEN.slice(0, 1), many: [...SEVEN, ...Array.from({ length: 33 }, (_, i) => `10.${60 + i}.0.0/16`)] };
+const SKIPPED = { seven: 2, one: 0, many: 5 };
+const VISIBLE_ROUTES = 7;
+const TRAFFIC = {
+  idle: { down: 3430, up: 7936, seconds: 116, sample: () => ({ down: 0, up: 0 }) },
+  light: { down: 5054136, up: 1153434, seconds: 2530, sample: () => ({ down: 12288 * (.3 + 1.4 * Math.random()), up: 3072 * (.3 + 1.4 * Math.random()) }) },
+  heavy: { down: 1352914698, up: 192937984, seconds: 11565, sample: () => ({ down: 5872025 * (.75 + .4 * Math.random()), up: 143360 * (.6 + .8 * Math.random()) }) },
+};
+const OPTIONS = {
+  traffic: [["idle","空闲"],["light","少量"],["heavy","大量"]],
+  routes: [["seven","7 条网段"],["one","1 条"],["many","40 条"]],
+  mode: [["system","系统分流"],["proxy","本地代理"]],
+  sidebar: [["closed","侧栏折叠"],["open","侧栏展开"]],
+  theme: [["light","浅色"],["dark","深色"]],
+  size: [["normal","820×580"],["small","710×520"]],
+};
+const query = new URLSearchParams(location.search);
+const chosen = Object.fromEntries(Object.entries(OPTIONS).map(([k, v]) => [k, query.get(k) || v[0][0]]));
+let live, isListOpen = query.has("list"), isCopied = false;
+
+const startTraffic = () => { const t = TRAFFIC[chosen.traffic]; live = { ...t, now: t.sample() }; };
+function amount(bytes) {
+  const units = ["B","KB","MB","GB"]; let i = 0;
+  while (bytes >= 1024 && i < 3) { bytes /= 1024; i++; }
+  return `${i === 0 ? Math.round(bytes) : bytes.toFixed(bytes >= 100 ? 0 : bytes >= 10 ? 1 : 2)} ${units[i]}`;
+}
+const clock = s => [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+const level = bytes => bytes <= 0 ? 0 : Math.min(1, Math.max(.08, Math.log10(bytes / 100) / 5));
+
+const icon = (size, box, width, body) => `<svg width="${size}" height="${size}" viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
+const LAPTOP = icon(32, 30, 1.7, '<rect x="5.500" y="7" width="19" height="12.500" rx="1.800"></rect><path d="M2.500 23.500h25"></path>');
+const SHIELD = icon(34, 32, 2.1, '<path d="M16 4l10 3.600v7.600c0 6.200-4.200 10.400-10 12.800-5.800-2.400-10-6.600-10-12.800V7.600z"></path><path d="M11.500 15.800l3.200 3.200 5.800-6"></path>');
+const PANEL = icon(16, 16, 1.4, '<rect x="1.700" y="2.700" width="12.600" height="10.600" rx="2"></rect><path d="M6 3v10"></path>');
+
+function lane(key, isLeftward) {
+  const speed = live.now[key], [from, to] = isLeftward ? ["100%", "0%"] : ["0%", "100%"];
+  const flow = speed > 0 ? `<line class="flow" style="animation-duration:${(7 - level(speed) * 5.6).toFixed(1)}s" x1="${from}" x2="${to}" y1="10" y2="10" stroke="#fff" stroke-width="3" stroke-linecap="round"></line>` : "";
+  return `<svg aria-hidden="true"><line x1="0" x2="100%" y1="10" y2="10" stroke="${speed > 0 ? `var(--${key})` : "var(--quiet)"}" stroke-width="${speed > 0 ? 6 + level(speed) * 9 : 4}"></line>${flow}</svg>`;
+}
+const laneText = (key, label) => `<div class="lane-text"><span class="muted">本次${label}</span><b>${amount(live[key])}</b><span class="muted">${live.now[key] > 0 ? amount(live.now[key]) + "/s" : "此刻空闲"}</span></div>`;
+
+function networks() {
+  const routes = ROUTES[chosen.routes], skipped = SKIPPED[chosen.routes];
+  const hidden = routes.length > VISIBLE_ROUTES ? routes.length - VISIBLE_ROUTES + 1 : 0;
+  const rows = routes.slice(0, routes.length - hidden).map(r => ({ html: r, isRouted: true }));
+  if (hidden) rows.push({ html: `<button class="link" data-list aria-expanded="${isListOpen}">另有 ${hidden} 条</button>`, isRouted: true });
+  if (skipped) rows.push({ html: `<span class="muted" title="跳过的路由与本地网络冲突，或超出私有范围">跳过 ${skipped} 条</span>`, isRouted: false });
+  const height = rows.length * 38, middle = height / 2;
+  const curves = rows.map((row, i) => { const y = 19 + i * 38; return `<path d="M0 ${middle}C30 ${middle} 24 ${y} 58 ${y}" stroke="${row.isRouted ? "var(--down)" : "var(--strong)"}" stroke-width="1.500" ${row.isRouted ? "" : 'stroke-dasharray="3 4"'} vector-effect="non-scaling-stroke"></path>`; }).join("");
+  return `<svg class="fan" height="${height}" viewBox="0 0 58 ${height}" preserveAspectRatio="none" fill="none" aria-hidden="true">${curves}</svg><ul class="networks" aria-label="分流网段">${rows.map(r => `<li>${r.html}</li>`).join("")}</ul>`;
+}
+const routeSheet = () => !isListOpen || chosen.routes !== "many" ? "" : `<section class="sheet" aria-label="全部分流网段"><header>分流网段 ${ROUTES.many.length} 条<button class="link" data-list>关闭</button></header><ul>${ROUTES.many.map(r => `<li>${r}</li>`).join("")}</ul></section>`;
+
+function render() {
+  document.documentElement.dataset.theme = chosen.theme;
+  const isOpen = chosen.sidebar === "open", isProxy = chosen.mode === "proxy", scrolled = document.querySelector(".sheet ul")?.scrollTop || 0;
+  const endpoint = isProxy ? `<span>10.253.247.221</span><span class="muted">HTTP / SOCKS5</span><span>127.0.0.1:10808</span><button class="link" data-copy>${isCopied ? "已复制" : "复制代理地址"}</button>` : `<span>10.253.247.221</span><span class="muted">utun8</span>`;
+  document.getElementById("stage").innerHTML = `<div class="window ${isOpen ? "open" : ""} ${chosen.size === "small" ? "small" : ""}" data-screen-label="已连接">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><button class="toggle" data-toggle aria-label="${isOpen ? "收起侧栏" : "展开侧栏"}">${PANEL}</button>
+    <nav class="sidebar" ${isOpen ? "" : "inert"}><ul><li>办公网络</li><li class="on">研发中心</li><li>示例内网</li></ul></nav>
+    <main class="main"><header class="banner"><div class="who"><h1>研发中心</h1><p><b>已连接</b><span>vpn.example.org:443</span></p></div><div class="since"><span>连接时长</span><b>${clock(live.seconds)}</b></div><button class="cut">断开连接</button></header>
+      <div class="map"><div class="node"><span class="badge">${LAPTOP}</span><div><b>这台 Mac</b>${endpoint}</div></div>
+        <div class="lanes">${laneText("down", "下载")}${lane("down", true)}${lane("up", false)}${laneText("up", "上传")}</div>
+        <div class="node gate"><span class="badge">${SHIELD}</span><div><b>VPN 网关</b><span class="muted">TLS 隧道</span></div></div>${networks()}${routeSheet()}</div></main></div>`;
+  const list = document.querySelector(".sheet ul"); if (list) list.scrollTop = scrolled;
+}
+function renderReview() {
+  document.getElementById("review").innerHTML = Object.entries(OPTIONS).map(([group, items]) => `<div role="group">${items.map(([value, label]) => `<button data-group="${group}" data-value="${value}" aria-pressed="${chosen[group] === value}">${label}</button>`).join("")}</div>`).join("");
+}
+document.addEventListener("click", e => {
+  const pick = e.target.closest("[data-group]");
+  if (pick) { chosen[pick.dataset.group] = pick.dataset.value; if (pick.dataset.group === "traffic") startTraffic(); if (pick.dataset.group === "routes") isListOpen = false; }
+  else if (e.target.closest("[data-toggle]")) chosen.sidebar = chosen.sidebar === "open" ? "closed" : "open";
+  else if (e.target.closest("[data-list]")) isListOpen = !isListOpen;
+  else if (e.target.closest("[data-copy]")) { isCopied = true; setTimeout(() => { isCopied = false; }, 1400); }
+  else if (isListOpen && !e.target.closest(".sheet")) isListOpen = false;
+  else return;
+  render(); renderReview();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && isListOpen) { isListOpen = false; render(); } });
+setInterval(() => { live.now = live.sample(); live.down += live.now.down; live.up += live.now.up; live.seconds++; render(); }, 1000);
+startTraffic(); render(); renderReview();
+</script>
+</body>
+</html>

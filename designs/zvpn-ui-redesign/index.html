@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZVPN 主窗口设计稿</title>
+<style>
+:root{
+  --desk:#cfd5de; --desk-text:#3a4350;
+  --canvas:#f4f6f9; --side:#e9edf2; --bg:#ffffff; --field:#ffffff; --hover:#e3e8ef; --press:#d6dde7;
+  --line:#dfe4eb; --field-line:#c3cbd6;
+  --text:#141a24; --muted:#5b6472; --faint:#cdd4de;
+  --accent:#1a54cc; --accent-fill:#1f5fe0; --accent-hover:#1a52c4; --accent-press:#1646aa; --tint:#dde8fd;
+  --down:#1f5fe0; --up:#12999a;
+  --danger:#b3261e; --warning:#8a5a00;
+  --shadow:0 0 0 .5px rgba(10,20,40,.24),0 22px 60px rgba(10,20,40,.26);
+  --card:0 0 0 .5px rgba(20,35,65,.12),0 1px 3px rgba(20,35,65,.08);
+  --lift:0 1px 3px rgba(20,35,65,.18);
+}
+[data-theme="dark"]{
+  --desk:#0b0d10; --desk-text:#b3bcc9;
+  --canvas:#181b20; --side:#1f2329; --bg:#252a32; --field:#1c2026; --hover:#303641; --press:#3a414d;
+  --line:#363d48; --field-line:#4a5361;
+  --text:#eceff4; --muted:#a3acb9; --faint:#434b57;
+  --accent:#8db4ff; --accent-fill:#2f6be6; --accent-hover:#3f79ee; --accent-press:#285dcb; --tint:#263a5e;
+  --down:#4c86f5; --up:#22a69a;
+  --danger:#ff8a80; --warning:#e2b45c;
+  --shadow:0 0 0 .5px rgba(255,255,255,.2),0 22px 60px rgba(0,0,0,.6);
+  --card:0 0 0 .5px rgba(255,255,255,.09);
+  --lift:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--desk);color:var(--text);
+  font:13px/1.5 -apple-system,"SF Pro Text","PingFang SC","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:default}
+h1,h2,p,dl,dd,ol{margin:0;padding:0}
+svg{display:block;flex:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+
+.desk{min-height:100vh;display:grid;place-items:center;padding:28px 20px 104px}
+.window{position:relative;display:flex;background:var(--canvas);border-radius:11px;box-shadow:var(--shadow);overflow:hidden}
+.split .window{width:820px;height:580px}
+.compact .window{width:372px;height:664px;flex-direction:column}
+.lights{display:flex;gap:8px}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.lights i:nth-child(2){background:#febc2e}
+.lights i:nth-child(3){background:#28c840}
+
+.sidebar{width:204px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.sidebar .lights{padding:20px 20px 22px}
+.profiles{flex:1;overflow:auto;padding:0 10px;display:flex;flex-direction:column;gap:2px}
+.profile{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:6px 10px;border-radius:7px;text-align:left}
+.profile>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile:hover:not(:disabled){background:var(--hover)}
+.profile[aria-current="true"]{background:var(--tint);color:var(--accent);font-weight:600}
+.profile:disabled{color:var(--muted);opacity:.65}
+.sidebar footer{display:flex;justify-content:space-between;padding:10px}
+
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--accent-fill)}
+.state{color:var(--text);font-weight:600}
+.state.on{color:var(--accent)}
+.dot.wait{background:var(--warning);animation:breathe 1.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.35}}
+
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.header{display:flex;align-items:center;gap:12px;min-height:76px;padding:16px 28px 12px}
+.header .who{flex:1;min-width:0}
+.header h1{font-size:21px;line-height:1.3;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header .sub{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden}
+.tools{display:flex;gap:2px;margin-right:-8px}
+.quiet{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:6px;color:var(--text);white-space:nowrap}
+.quiet:hover:not(:disabled){background:var(--hover)}
+.quiet:active:not(:disabled){background:var(--press)}
+.quiet:disabled{opacity:.4}
+.quiet.soft{color:var(--muted)}
+.quiet.link{color:var(--accent)}
+
+.titlebar{display:grid;grid-template-columns:76px 1fr 76px;align-items:center;height:52px;padding:0 14px;flex:none}
+.titlebar>:last-child{justify-self:end}
+.picker{justify-self:center;max-width:100%;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:7px;font-size:14px;font-weight:650}
+.picker:hover:not(:disabled){background:var(--hover)}
+.menu-anchor{position:relative;display:flex;justify-content:center;min-width:0}
+.menu{position:absolute;top:34px;z-index:5;min-width:210px;padding:5px;border-radius:9px;background:var(--bg);box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.25)}
+[data-theme="dark"] .menu{background:var(--side);box-shadow:0 0 0 .5px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.5)}
+.menu.right{right:0}
+.menu button{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 9px;border-radius:5px;text-align:left}
+.menu button:hover:not(:disabled),.menu button:focus-visible{background:var(--accent-fill);color:#fff;outline:0}
+.menu button:disabled{opacity:.4}
+.menu .tick{width:12px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:5px 9px}
+.compact-status{display:flex;justify-content:center;align-items:center;gap:6px;color:var(--muted);font-size:12px;padding:0 20px 6px}
+
+.body{flex:1;min-height:0;overflow:auto;padding:2px 28px 20px}
+.card{padding:20px;border-radius:10px;background:var(--bg);box-shadow:var(--card)}
+.compact .body{padding:8px 16px 16px}
+.compact .card{padding:16px}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 28px 14px;border-top:1px solid var(--line);background:var(--bg)}
+.footer p{color:var(--muted);font-size:12px;min-width:0}
+.compact .footer{padding:12px 16px 16px}
+
+.form{display:flex;flex-direction:column;gap:14px}
+.form h2{font-size:14px;font-weight:650;margin-top:8px}
+.form h2:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 14px;align-items:start}
+.row>.name{padding-top:7px;color:var(--muted)}
+.row>.control{grid-column:2;min-width:0}
+.compact .row{grid-template-columns:minmax(0,1fr);gap:5px}
+.compact .row>.name{padding:0}
+.compact .row>.control{grid-column:1}
+.compact .row>.name:empty{display:none}
+.hint{color:var(--muted);font-size:12px;margin-top:6px;text-wrap:pretty}
+.warn{color:var(--warning)}
+.input,.select{width:100%;height:34px;padding:0 10px;border:1px solid var(--field-line);border-radius:7px;background:var(--field)}
+.input::placeholder{color:var(--muted);opacity:.85}
+.input:focus,.select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.input[readonly]{background:var(--side);color:var(--muted)}
+.input[aria-invalid="true"]{border-color:var(--danger)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+.check{display:inline-flex;align-items:center;gap:8px}
+.check input{width:15px;height:15px;margin:0;accent-color:var(--accent-fill);flex:none}
+.primary,.plain{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 18px;border-radius:7px;font-weight:600;white-space:nowrap}
+.primary{background:var(--accent-fill);color:#fff}
+.primary:hover:not(:disabled){background:var(--accent-hover)}
+.primary:active:not(:disabled){background:var(--accent-press)}
+.primary:disabled{opacity:.4}
+.plain{border:1px solid var(--field-line);background:var(--field)}
+.plain:hover:not(:disabled){background:var(--hover)}
+.plain:disabled{opacity:.5}
+.wide{width:100%;height:38px}
+
+.segments{display:inline-flex;padding:2px;border-radius:8px;background:var(--hover)}
+.segments button{height:28px;padding:0 14px;border-radius:6px;color:var(--muted);white-space:nowrap}
+.segments button[aria-checked="true"]{background:var(--bg);color:var(--text);font-weight:600;box-shadow:var(--lift)}
+[data-theme="dark"] .segments button[aria-checked="true"]{background:#4a5361}
+.segments.full{display:flex}
+.segments.full button{flex:1}
+.segments.small button{height:22px;padding:0 9px;font-size:12px}
+
+.message{display:flex;gap:8px;align-items:flex-start;margin:0 2px 12px;font-weight:500}
+.message svg{margin-top:2px}
+.message.error{color:var(--danger)}
+.message.done{color:var(--accent)}
+
+.steps{list-style:none;display:flex;flex-direction:column;gap:16px}
+.steps li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px 10px;color:var(--muted)}
+.steps li.now{color:var(--text)}
+.steps li.now>b{font-weight:600}
+.steps li>b{font-weight:400}
+.steps .extra{grid-column:2;display:flex;flex-direction:column;gap:10px;color:var(--muted)}
+.mark{width:20px;height:20px;display:grid;place-items:center}
+.mark.ok{color:var(--accent)}
+.mark.todo::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.mark.ask::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--faint);border-top-color:var(--accent);animation:turn .8s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+.code{display:flex;gap:8px}
+.code .input{width:150px;letter-spacing:.12em}
+
+.session{display:flex;flex-direction:column;gap:14px}
+.figures{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px 36px;align-items:end;padding-bottom:16px}
+.figure .label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.swatch{width:9px;height:9px;border-radius:2px}
+.figure .value{font-size:19px;line-height:1.35;font-weight:600;white-space:nowrap}
+.figure .value small{font-size:.68em;font-weight:600;margin-left:3px}
+.figure .rate{color:var(--muted);font-size:12px;min-height:18px}
+.figure.lead .label{color:var(--text);font-size:13px;font-weight:600}
+.figure.lead .value{font-size:46px;line-height:1.12;font-weight:700;letter-spacing:-.025em}
+.figure.lead .value small{font-size:20px;letter-spacing:0;margin-left:5px}
+.figure.lead .rate{font-size:13px}
+.compact .figures{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.compact .figure.lead{grid-column:1/-1}
+.chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.chart-head h2{font-size:12px;font-weight:400;color:var(--muted)}
+.plot{position:relative}
+.plot svg{width:100%;overflow:visible}
+.scale{position:absolute;right:0;top:-2px;font-size:11px;color:var(--muted);background:var(--bg);padding-left:6px;line-height:1}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:4px}
+.tip{position:absolute;top:6px;z-index:2;pointer-events:none;padding:7px 10px;border-radius:7px;background:var(--text);color:var(--bg);font-size:12px;line-height:1.55;white-space:nowrap}
+.tip div{display:flex;align-items:center;gap:6px}
+.facts{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px 32px;padding:0 4px;font-size:12px}
+.facts dt{color:var(--muted)}
+.facts dd{display:flex;align-items:center;gap:4px;min-height:22px}
+.facts .quiet{height:22px;padding:0 6px;font-size:12px}
+.facts .routes{grid-column:1/-1;color:var(--muted);line-height:1.7}
+.compact .facts{grid-template-columns:auto minmax(0,1fr);gap:8px 20px}
+.compact .facts .split{grid-column:1/-1}
+
+.report{display:flex;flex-direction:column;gap:14px}
+.report h2{font-size:18px;font-weight:650}
+.report dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}
+.report dt{color:var(--muted)}
+.pin{font:12px/1.7 "SF Mono",ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:text}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center}
+.empty h1{font-size:19px;font-weight:650}
+.empty p{color:var(--muted);max-width:280px;text-wrap:balance}
+
+.review{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;max-width:calc(100vw - 24px);padding:9px 14px;border-radius:11px;background:var(--bg);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 8px 28px rgba(0,0,0,.2);font-size:12px}
+[data-theme="dark"] .review{box-shadow:0 0 0 .5px rgba(255,255,255,.2),0 8px 28px rgba(0,0,0,.5)}
+.review label,.review .group{display:flex;align-items:center;gap:7px;color:var(--muted)}
+.review select{height:26px;border:1px solid var(--field-line);border-radius:6px;background:var(--field);color:var(--text);padding:0 4px}
+.review-open{position:fixed;right:18px;bottom:18px}
+@media (max-width:860px){.split .window{width:710px;height:520px}.desk{place-items:start center}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:0s!important}.spin{border-color:var(--accent)}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const SLOTS = 60;
+const PIN = "3f9a1c77d05be2846ab1f0937e5dc42819b6e07f54a2cd3885f1906be7a4d21c";
+const MODES = ["可靠传输模式", "快速传输模式", "自适应模式"];
+const SAMPLE_PROFILES = [
+  { file: "办公网络.ini", name: "办公网络", description: "", host: "vpn-office.example.com", port: "443", mode: 2, cover: false, gm: false, certificate: "trusted", saved: true,
+    form: { username: "tester", proxy: false, port: "10808", dns: "", destinations: "", domain: "", serverName: "", pin: "", compatibility: false } },
+  { file: "研发中心.ini", name: "研发中心", description: "", host: "vpn.example.org", port: "443", mode: 0, cover: true, gm: false, certificate: "trusted", saved: false,
+    form: { username: "tester", proxy: false, port: "10808", dns: "", destinations: "", domain: "", serverName: "", pin: "", compatibility: false } },
+  { file: "示例内网.ini", name: "示例内网", description: "旧版网关", host: "gateway.example.net", port: "8443", mode: 2, cover: false, gm: false, certificate: "unknown", saved: false,
+    form: { username: "", proxy: true, port: "10808", dns: "", destinations: "", domain: "", serverName: "", pin: "", compatibility: false } },
+  { file: "备用线路.ini", name: "备用线路", description: "", host: "backup.example.com", port: "443", mode: 2, cover: false, gm: true, certificate: "trusted", saved: false,
+    form: { username: "", proxy: false, port: "10808", dns: "", destinations: "", domain: "", serverName: "", pin: "", compatibility: false } },
+];
+const ROUTES = ["10.20.0.0/16", "10.30.0.0/16", "10.48.12.0/24", "172.18.0.0/16", "172.20.4.0/22", "192.168.60.0/24", "192.168.72.0/24"];
+
+const gatewayOf = p => `${p.host}:${p.port}`;
+const problemOf = p => p.gm ? "国密连接需要使用原客户端" : p.mode === 1 ? "快速传输需要原客户端。使用 ZVPN 请选择可靠传输或自适应模式。" : "";
+const isPort = text => /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 65535;
+
+function splitAmount(bytes) {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes, unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return [unit === 0 ? String(Math.round(value)) : value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2), units[unit]];
+}
+const amount = bytes => splitAmount(bytes).join(" ");
+const clock = s => [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+
+function simulateSecond(kind, second) {
+  const noise = Math.random();
+  if (kind === "idle") return { down: noise > .8 ? 300 * noise : 0, up: noise > .8 ? 220 * noise : 0 };
+  if (kind === "bulk") return { down: 5.6e6 * (.72 + .28 * noise), up: 1.4e5 * (.7 + .5 * Math.random()) };
+  const burst = Math.max(0, Math.sin(second / 5.3) + Math.sin(second / 2.1) * .7 - .5);
+  return { down: burst * 9e5 * (.5 + noise) + 4e3 * noise, up: burst * 2.1e5 * (.4 + Math.random()) + 3e3 * noise };
+}
+const simulateHistory = seconds => Array.from({ length: seconds }, (_, s) => simulateSecond(s > 260 && s < 330 ? "bulk" : s > 430 && s < 540 ? "idle" : "browse", s));
+
+function chartSlots(samples, range) {
+  if (range === "minute") {
+    const recent = samples.slice(-SLOTS);
+    return recent.map((s, i) => ({ ...s, slot: SLOTS - recent.length + i, label: i === recent.length - 1 ? "现在" : `${recent.length - 1 - i} 秒前` }));
+  }
+  const width = Math.max(1, Math.ceil(samples.length / SLOTS));
+  const slots = [];
+  for (let at = 0; at < samples.length; at += width) {
+    const part = samples.slice(at, at + width);
+    const mean = key => part.reduce((sum, s) => sum + s[key], 0) / part.length;
+    slots.push({ down: mean("down"), up: mean("up"), slot: at / width, label: width === 1 ? clock(at) : `${clock(at)} 至 ${clock(at + part.length)}` });
+  }
+  return slots;
+}
+function niceCeiling(value) {
+  let unit = 1024;
+  while (value / unit >= 1024) unit *= 1024;
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1024].find(n => value / unit <= n);
+  return step * unit;
+}
+
+const ICONS = {
+  plus: "M8 3v10M3 8h10", refresh: "M13 8a5 5 0 1 1-1.6-3.7M13 2.5v2.6h-2.6", back: "M10 3 5 8l5 5",
+  down: "M4 6.5 8 10.5l4-4", check: "M3.5 8.5 6.5 11.5l6-7", alert: "M8 5v3.8M8 11.2v.1M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8Z",
+  copy: "M6 6h7v7H6zM3 10V3h7", more: "M3.5 8h.01M8 8h.01M12.5 8h.01", folder: "M2 4.5h4l1.5 1.5H14v7H2z",
+};
+const Icon = ({ name, size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={name === "more" ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]}></path></svg>
+);
+const Lights = () => <div className="lights" aria-hidden="true"><i></i><i></i><i></i></div>;
+
+function Segments({ label, options, value, onChange, className = "" }) {
+  const move = e => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = (options.findIndex(o => o[0] === value) + step + options.length) % options.length;
+    onChange(options[next][0]);
+    e.currentTarget.children[next].focus();
+  };
+  return <div className={`segments ${className}`} role="radiogroup" aria-label={label} onKeyDown={move}>
+    {options.map(([key, text]) => <button key={key} type="button" role="radio" aria-checked={key === value} tabIndex={key === value ? 0 : -1} onClick={() => onChange(key)}>{text}</button>)}
+  </div>;
+}
+const Row = ({ name, htmlFor, children }) => <div className="row"><label className="name" htmlFor={htmlFor}>{name}</label><div className="control">{children}</div></div>;
+function TextRow({ name, value, onChange, hint, ...input }) {
+  const id = `field-${name}`;
+  return <Row name={name} htmlFor={id}><input id={id} className="input" value={value} onChange={e => onChange(e.target.value)} autoComplete="off" spellCheck="false" {...input} />{hint && <p className="hint">{hint}</p>}</Row>;
+}
+const Check = ({ checked, onChange, children, title }) => <label className="check" title={title}><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />{children}</label>;
+function Message({ message }) {
+  if (!message) return null;
+  return <p className={`message ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}><Icon name={message.kind === "error" ? "alert" : "check"} size={15} /><span>{message.text}</span></p>;
+}
+function CopyButton({ text, label = "复制" }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 1400); return () => clearTimeout(t); }, [copied]);
+  return <button type="button" className="quiet link" onClick={() => { navigator.clipboard?.writeText(text).catch(() => {}); setCopied(true); }}><Icon name={copied ? "check" : "copy"} size={13} />{copied ? "已复制" : label}</button>;
+}
+
+function TrafficChart({ samples, height }) {
+  const [range, setRange] = useState("minute");
+  const [hovered, setHovered] = useState(null);
+  const [width, setWidth] = useState(500);
+  const plot = useRef(null);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(plot.current);
+    return () => observer.disconnect();
+  }, []);
+  const slots = chartSlots(samples, range);
+  const above = Math.round(height * .78), below = height - above;
+  const ceiling = niceCeiling(Math.max(1024, ...slots.map(s => Math.max(s.down, s.up * above / below))));
+  const pitch = width / SLOTS, bar = Math.max(2, pitch - 2);
+  const tall = (value, room) => value > 0 ? Math.max(1.5, value / ceiling * above) : 0;
+  const active = slots.find(s => s.slot === hovered);
+  return <section>
+    <div className="chart-head"><h2>流量速率</h2><Segments className="small" label="时间范围" options={[["minute", "近 1 分钟"], ["session", "本次全程"]]} value={range} onChange={r => { setRange(r); setHovered(null); }} /></div>
+    <div className="plot" ref={plot} onPointerMove={e => setHovered(Math.floor((e.clientX - plot.current.getBoundingClientRect().left) / pitch))} onPointerLeave={() => setHovered(null)}>
+      <svg height={height} role="img" aria-label="本次连接的下载和上传速率，下载在上，上传在下">
+        <line x1="0" x2={width} y1=".5" y2=".5" stroke="var(--line)"></line>
+        {active && <rect x={active.slot * pitch} y="0" width={pitch} height={height} fill="var(--hover)"></rect>}
+        {slots.map(s => <g key={s.slot}>
+          <rect x={s.slot * pitch + 1} width={bar} y={above - 1 - tall(s.down)} height={tall(s.down)} rx="1.5" fill="var(--down)"></rect>
+          <rect x={s.slot * pitch + 1} width={bar} y={above + 2} height={tall(s.up)} rx="1.5" fill="var(--up)"></rect>
+        </g>)}
+        <line x1="0" x2={width} y1={above + .5} y2={above + .5} stroke="var(--field-line)"></line>
+      </svg>
+      <span className="scale tnum">{amount(ceiling)}/s</span>
+      {active && <div className="tip tnum" style={active.slot < SLOTS / 2 ? { left: (active.slot + 1) * pitch + 8 } : { right: width - active.slot * pitch + 8 }}>
+        <div>{active.label}</div>
+        <div><i className="swatch" style={{ background: "var(--down)" }}></i>下载 {amount(active.down)}/s</div>
+        <div><i className="swatch" style={{ background: "var(--up)" }}></i>上传 {amount(active.up)}/s</div>
+      </div>}
+    </div>
+    <div className="axis"><span>{range === "minute" ? "60 秒前" : "连接开始"}</span><span>现在</span></div>
+  </section>;
+}
+
+function Figure({ label, bytes, rate, color, lead = false }) {
+  const [value, unit] = splitAmount(bytes);
+  return <div className={`figure ${lead ? "lead" : ""}`}><div className="label"><i className="swatch" style={{ background: color }}></i>{label}</div><div className="value tnum">{value}<small>{unit}</small></div><div className="rate tnum">当前 {amount(rate)}/s</div></div>;
+}
+
+function Session({ profile, samples, compact }) {
+  const [routesOpen, setRoutesOpen] = useState(false);
+  const latest = samples[samples.length - 1] || { down: 0, up: 0 };
+  const total = key => samples.reduce((sum, s) => sum + s[key], 0);
+  const proxy = profile.form.proxy, endpoint = proxy ? `127.0.0.1:${profile.form.port}` : "utun8";
+  return <div className="session">
+    <div className="card">
+      <div className="figures">
+        <Figure lead label="本次下载" bytes={total("down")} rate={latest.down} color="var(--down)" />
+        <Figure label="本次上传" bytes={total("up")} rate={latest.up} color="var(--up)" />
+        <div className="figure"><div className="label">连接时长</div><div className="value tnum">{clock(samples.length)}</div><div className="rate"></div></div>
+      </div>
+      <TrafficChart samples={samples} height={compact ? 120 : 140} />
+    </div>
+    <dl className="facts">
+      <div><dt>虚拟 IP</dt><dd className="tnum">10.253.247.221</dd></div>
+      <div><dt>{proxy ? "HTTP / SOCKS5" : "网络接口"}</dt><dd className="tnum">{endpoint}{proxy && <CopyButton text={endpoint} />}</dd></div>
+      <div className="split"><dt>分流网段</dt><dd>{ROUTES.length} 条，跳过 2 条冲突路由<button type="button" className="quiet link" aria-expanded={routesOpen} onClick={() => setRoutesOpen(!routesOpen)}>{routesOpen ? "收起" : "查看"}</button></dd></div>
+      {routesOpen && <div className="routes tnum">{ROUTES.join("、")}</div>}
+    </dl>
+  </div>;
+}
+
+function Login({ profile, draft, setDraft, setForm, message, onConnect, onForget }) {
+  const { form, saved } = profile;
+  const usesSaved = saved && draft.remember;
+  const password = useRef(null);
+  useEffect(() => { if (message?.field === "password") password.current.focus(); }, [message]);
+  return <form className="form card" noValidate onSubmit={e => { e.preventDefault(); onConnect(); }}>
+    <Row name="接入方式">
+      <Segments className="full" label="接入方式" options={[["system", "系统分流"], ["proxy", "本地代理"]]} value={form.proxy ? "proxy" : "system"} onChange={v => setForm({ proxy: v === "proxy" })} />
+      <p className="hint">{form.proxy ? `本机应用可通过 127.0.0.1:${form.port} 使用 HTTP 或 SOCKS5。` : "仅分流内网流量，保留本地路由。连接时需要管理员授权。"}</p>
+      {form.compatibility && <p className="hint">旧版登录会通过 HTTPS 发送本机网卡地址，网关可能记录含密码的请求地址。</p>}
+    </Row>
+    <TextRow name="用户名" value={form.username} placeholder="输入 VPN 用户名" aria-invalid={message?.field === "username"} onChange={v => setForm({ username: v })} />
+    <Row name="密码" htmlFor="password">
+      <input id="password" ref={password} className="input" type="password" value={draft.password} aria-invalid={message?.field === "password"} placeholder={usesSaved ? "留空使用钥匙串中的密码" : "输入 VPN 密码"} onChange={e => setDraft({ ...draft, password: e.target.value })} />
+      <div className="between" style={{ marginTop: 6 }}>
+        <Check checked={draft.remember} onChange={v => setDraft({ ...draft, remember: v })}>{!saved ? "将密码保存到钥匙串" : draft.password ? "更新钥匙串中的密码" : "使用钥匙串中的密码"}</Check>
+        {saved && <button type="button" className="quiet soft" onClick={onForget}>忘记密码</button>}
+      </div>
+    </Row>
+    <Row name=""><button className="primary wide" type="submit">连接 VPN</button></Row>
+  </form>;
+}
+
+function Progress({ stage, proxy, onCode, onStop }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const submit = e => { e.preventDefault(); const text = code.trim(); if (!text || text.length > 31) { setError("请输入有效的验证码"); return; } onCode(); };
+  const configuring = stage.name === "configuring" || stage.name === "stopping";
+  const mark = state => <span className={`mark ${state}`}>{state === "ok" ? <Icon name="check" size={15} /> : state === "now" ? <span className="spin"></span> : null}</span>;
+  if (stage.name === "stopping") return <ol className="steps card"><li className="now">{mark("now")}<b>正在断开…</b></li></ol>;
+  return <ol className="steps card" aria-live="polite">
+    <li className={stage.name === "authenticating" ? "now" : ""}>{mark(stage.name === "authenticating" ? "now" : "ok")}<b>验证网关和登录信息</b></li>
+    {stage.name === "challenge" && <li className="now">{mark("ask")}<b>输入验证码</b>
+      <form className="extra" onSubmit={submit} noValidate>
+        <span>验证码已发送到短信或邮箱。</span>
+        <span className="code"><input className="input" aria-label="验证码" type="password" inputMode="numeric" autoFocus value={code} aria-invalid={!!error} onChange={e => { setCode(e.target.value); setError(""); }} /><button className="primary" type="submit">验证并连接</button></span>
+        {error && <span style={{ color: "var(--danger)" }} role="alert">{error}</span>}
+      </form></li>}
+    <li className={configuring ? "now" : ""}>{mark(configuring ? "now" : "todo")}<b>{proxy ? "启动本地代理" : "准备网络接口"}</b>{configuring && !proxy && <span className="extra">请按系统提示完成授权。</span>}</li>
+    <li><span></span><span><button type="button" className="plain" onClick={onStop}>取消连接</button></span></li>
+  </ol>;
+}
+
+function EditProfile({ profile, message, onSave, onError }) {
+  const initial = { description: profile.description, host: profile.host, port: profile.port, mode: profile.mode, cover: profile.cover, gm: profile.gm };
+  const [fields, setFields] = useState(initial);
+  const change = patch => setFields({ ...fields, ...patch });
+  const changed = Object.keys(initial).some(k => initial[k] !== fields[k]);
+  const save = e => {
+    e?.preventDefault();
+    if (!changed) return;
+    if (!/^[a-zA-Z0-9.-]+$/.test(fields.host)) return onError("远程网关地址应为 IPv4 地址或域名，不含协议和端口");
+    if (!isPort(fields.port)) return onError("端口应为 1 到 65535 之间的整数");
+    onSave(fields, initial);
+  };
+  useEffect(() => {
+    const onKey = e => { if (e.metaKey && e.key === "s") { e.preventDefault(); save(); } };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  return <><div className="body"><Message message={message} /><form className="form card" id="edit" onSubmit={save} noValidate>
+    <TextRow name="连接名称" value={profile.name} readOnly onChange={() => {}} />
+    <TextRow name="描述信息" value={fields.description} placeholder="选填" onChange={v => change({ description: v })} />
+    <Row name="远程网关" htmlFor="host"><div className="pair"><input id="host" className="input" value={fields.host} spellCheck="false" onChange={e => change({ host: e.target.value })} /><input className="input" aria-label="端口" value={fields.port} onChange={e => change({ port: e.target.value })} /></div>
+      {gatewayOf(fields) !== gatewayOf(profile) && <p className="hint">网关将变更。请核对新地址，保存后需重新输入密码。</p>}</Row>
+    <Row name="隧道模式" htmlFor="mode"><select id="mode" className="select" value={fields.mode} onChange={e => change({ mode: Number(e.target.value) })}>{MODES.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></Row>
+    <Row name=""><div className="between" style={{ justifyContent: "flex-start", gap: 24 }}><Check checked={fields.cover} onChange={v => change({ cover: v })}>路由覆盖</Check><Check checked={fields.gm} onChange={v => change({ gm: v })}>国密算法</Check></div>
+      {fields.gm || fields.mode === 1 ? <p className="hint warn">可以保存此配置。快速传输和国密连接需要使用 UniVPN。</p> : fields.cover && <p className="hint">UniVPN 可能覆盖同网段本地路由。ZVPN 仍优先保留本地网络。</p>}
+      {profile.backup && <button type="button" className="quiet link" style={{ marginLeft: -8, marginTop: 4 }} disabled={changed} onClick={() => setFields(profile.backup)}>载入上次备份</button>}</Row>
+  </form></div>
+  <div className="footer"><p>写入 {profile.file}，保存前自动备份</p><button className="primary" type="submit" form="edit" disabled={!changed} title="⌘S">保存配置</button></div></>;
+}
+
+function Options({ profile, message, onSave, onError }) {
+  const [form, setForm] = useState(profile.form);
+  const set = key => value => setForm({ ...form, [key]: value });
+  const save = e => {
+    e.preventDefault();
+    const pin = form.pin.trim().replaceAll(":", "").toLowerCase();
+    if (form.compatibility && !pin) return onError("旧版网关兼容模式需要核对证书指纹，请使用「检测网关」");
+    if (pin && !/^[0-9a-f]{64}$/.test(pin)) return onError("请检查网关与证书指纹，SHA-256 指纹应为 64 位十六进制");
+    if (form.proxy && !isPort(form.port)) return onError("本地代理端口应为 1 到 65535");
+    onSave({ ...form, pin });
+  };
+  return <><div className="body"><Message message={message} /><form className="form card" id="options" onSubmit={save} noValidate>
+    <h2>分流范围</h2>
+    <TextRow name="内网网段" value={form.destinations} onChange={set("destinations")} placeholder="默认使用网关下发的网段" hint="填写 IP 或网段，多个用逗号分隔。" />
+    {form.proxy && <><TextRow name="代理端口" value={form.port} onChange={set("port")} /><TextRow name="内网 DNS" value={form.dns} onChange={set("dns")} placeholder="可选，填写分流范围内的 DNS 地址" /></>}
+    <h2>网关校验</h2>
+    <TextRow name="认证域" value={form.domain} onChange={set("domain")} placeholder="默认使用网关主机名" />
+    <TextRow name="TLS 名称" value={form.serverName} onChange={set("serverName")} placeholder="证书中的主机名，默认使用网关地址" />
+    <TextRow name="证书指纹" value={form.pin} onChange={set("pin")} placeholder="SHA-256" hint="仅填写管理员提供的可信指纹。填写后改用指纹和有效期校验。" />
+    <Row name=""><Check checked={form.compatibility} onChange={set("compatibility")}>兼容旧版网关（TLS 1.2）</Check></Row>
+  </form></div>
+  <div className="footer"><p>仅保存在 ZVPN，不改动原配置</p><button className="primary" type="submit" form="options">保存设置</button></div></>;
+}
+
+function Inspection({ profile, onClose, onTrust }) {
+  const [finished, setFinished] = useState(false);
+  const [approved, setApproved] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setFinished(true), 1500); return () => clearTimeout(t); }, []);
+  if (!finished) return <div className="body"><ol className="steps card"><li className="now"><span className="mark"><span className="spin"></span></span><b>正在检测证书和 UniVPN 网关…</b><span className="extra">检测不会提交用户名或密码。<span><button className="plain" onClick={onClose}>取消检测</button></span></span></li></ol></div>;
+  const trusted = profile.certificate === "trusted" || profile.form.pin === PIN;
+  return <><div className="body"><div className="report card">
+    <h2 style={{ color: trusted ? "var(--accent)" : "var(--danger)" }}>{trusted ? "证书校验和网关探测通过" : "证书尚未受信任"}</h2>
+    <dl><dt>证书名称</dt><dd>{profile.host}</dd><dt>有效期至</dt><dd className="tnum">2027-11-03 08:00</dd><dt>SHA-256</dt><dd><div className="pin">{PIN.toUpperCase().match(/.{8}/g).join(" ")}</div><span style={{ display: "block", marginLeft: -8 }}><CopyButton text={PIN} label="复制指纹" /></span></dd></dl>
+    {!trusted && <><p className="hint">此网关需要 TLS 1.2 兼容模式，不支持前向保密。请与单位管理员核对完整指纹。仅凭本次检测，无法确认网关身份。</p><Check checked={approved} onChange={setApproved}>我已通过独立渠道核对完整指纹</Check></>}
+  </div></div>
+  <div className="footer"><p>{trusted ? "尚未提交账号密码或建立隧道" : ""}</p>{trusted ? <button className="primary" onClick={onClose}>返回登录</button> : <button className="primary" disabled={!approved} onClick={onTrust}>信任并保存</button>}</div></>;
+}
+
+function Menu({ trigger, align = "", children }) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = e => { if (!anchor.current.contains(e.target)) setOpen(false); };
+    const keys = e => {
+      if (e.key === "Escape") { setOpen(false); anchor.current.querySelector("button").focus(); }
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const items = [...anchor.current.querySelectorAll(".menu button:not(:disabled)")];
+      items[(items.indexOf(document.activeElement) + step + items.length) % items.length]?.focus();
+    };
+    addEventListener("pointerdown", outside); addEventListener("keydown", keys);
+    return () => { removeEventListener("pointerdown", outside); removeEventListener("keydown", keys); };
+  }, [open]);
+  return <div className="menu-anchor" ref={anchor}>{trigger(open, () => setOpen(!open))}{open && <div className={`menu ${align}`} onClick={() => setOpen(false)}>{children}</div>}</div>;
+}
+
+const STAGE_TEXT = { idle: "未连接", authenticating: "正在认证", challenge: "等待验证码", configuring: "正在配置", connected: "已连接", stopping: "正在断开" };
+const PAGE_TITLE = { edit: "编辑配置", options: "高级设置", inspect: "检测网关" };
+const remembered = (key, fallback) => localStorage.getItem(`zvpn-design-${key}`) || fallback;
+
+function App() {
+  const [layout, setLayout] = useState(() => remembered("layout", "split"));
+  const [theme, setTheme] = useState(() => remembered("theme", "light"));
+  const [traffic, setTraffic] = useState("browse");
+  const [needsCode, setNeedsCode] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [profiles, setProfiles] = useState(SAMPLE_PROFILES);
+  const [index, setIndex] = useState(0);
+  const [page, setPage] = useState("home");
+  const [stage, setStage] = useState({ name: "idle" });
+  const [draft, setDraft] = useState({ password: "", remember: true });
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("zvpn-design-theme", theme); }, [theme]);
+  useEffect(() => localStorage.setItem("zvpn-design-layout", layout), [layout]);
+
+  const profile = profiles[index];
+  const busy = stage.name !== "idle", locked = busy || page !== "home", compact = layout === "compact";
+  const patchProfile = patch => setProfiles(all => all.map((p, i) => i === index ? { ...p, ...patch } : p));
+  const goHome = () => { setPage("home"); setMessage(null); };
+  const select = i => { setIndex(i); setPage("home"); setMessage(null); setDraft({ password: "", remember: profiles[i].saved }); };
+
+  useEffect(() => {
+    const next = { authenticating: () => setStage({ name: needsCode && !stage.codeAccepted ? "challenge" : "configuring" }), configuring: () => setStage({ name: "connected", samples: [] }), stopping: () => { setStage({ name: "idle" }); setDraft({ password: "", remember: profile.saved }); } }[stage.name];
+    if (!next) return;
+    const t = setTimeout(next, stage.name === "stopping" ? 700 : 1500);
+    return () => clearTimeout(t);
+  }, [stage]);
+  useEffect(() => {
+    if (stage.name !== "connected") return;
+    const t = setInterval(() => setStage(s => s.name === "connected" ? { ...s, samples: [...s.samples, simulateSecond(traffic, s.samples.length)] } : s), 1000);
+    return () => clearInterval(t);
+  }, [stage.name, traffic]);
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape" && page !== "home") goHome(); };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [page]);
+
+  const connect = () => {
+    if (!profile.form.username.trim()) return setMessage({ kind: "error", field: "username", text: "请输入有效的用户名" });
+    if (!draft.password && !(profile.saved && draft.remember)) return setMessage({ kind: "error", field: "password", text: "请输入 VPN 密码" });
+    if (profile.certificate === "unknown" && !profile.form.pin) return setMessage({ kind: "error", text: "网关拒绝了 TLS 握手。请点击「检测网关」检查兼容模式和证书。" });
+    if (draft.password && draft.remember) patchProfile({ saved: true });
+    setMessage(null);
+    setStage({ name: "authenticating" });
+  };
+  const stop = () => setStage({ name: "stopping" });
+  const openProfile = () => { setProfiles(SAMPLE_PROFILES); setIndex(0); setPage("home"); setMessage(null); setDraft({ password: "", remember: true }); };
+  const refresh = () => setMessage({ kind: "done", text: "已重新读取配置" });
+
+  const showScene = scene => {
+    const known = profiles.length ? profiles : SAMPLE_PROFILES;
+    setProfiles(scene === "empty" ? [] : known);
+    setIndex(scene === "problem" ? 3 : scene === "unknown" ? 2 : 0);
+    setPage({ edit: "edit", options: "options", unknown: "inspect" }[scene] || "home");
+    setMessage(scene === "dropped" ? { kind: "error", text: "VPN 通道已关闭，请检查网络后重新连接" } : null);
+    setDraft({ password: "", remember: known[0].saved });
+    setStage(scene === "connected" ? { name: "connected", samples: simulateHistory(765) } : scene === "challenge" ? { name: "challenge" } : { name: "idle" });
+  };
+
+  const pageTools = profile && !locked && [["edit", "编辑配置"], ["inspect", "检测网关"], ["options", "高级设置"]];
+  const status = <><i className={`dot ${stage.name === "connected" ? "on" : busy ? "wait" : ""}`}></i><span className={`state ${stage.name === "connected" ? "on" : ""}`}>{STAGE_TEXT[stage.name]}</span></>;
+
+  const content = !profile ? (
+    <div className="empty"><Icon name="folder" size={38} /><h1>打开 UniVPN 配置</h1><p>选择已有的 .ini 文件即可开始，原文件会保留在原处。</p><button className="primary" onClick={openProfile}>选择配置文件…</button></div>
+  ) : page === "edit" ? (
+    <EditProfile key={profile.file} profile={profile} message={message} onError={text => setMessage({ kind: "error", text })} onSave={(fields, backup) => {
+      const moved = gatewayOf(fields) !== gatewayOf(profile);
+      patchProfile({ ...fields, backup, ...(moved && { saved: false, form: { ...profile.form, pin: "", compatibility: false } }) });
+      if (moved) setDraft({ password: "", remember: false });
+      setPage("home"); setMessage({ kind: "done", text: `已保存到 ${profile.file}` });
+    }} />
+  ) : page === "options" ? (
+    <Options key={profile.file} profile={profile} message={message} onError={text => setMessage({ kind: "error", text })} onSave={form => { patchProfile({ form }); goHome(); }} />
+  ) : page === "inspect" ? (
+    <Inspection key={profile.file} profile={profile} onClose={goHome} onTrust={() => { patchProfile({ saved: false, form: { ...profile.form, pin: PIN, compatibility: true } }); setDraft({ password: "", remember: false }); setPage("home"); setMessage({ kind: "done", text: "已保存证书指纹，请重新输入密码连接。" }); }} />
+  ) : <>
+    <div className="body">
+      <Message message={message} />
+      {stage.name === "connected" ? <Session profile={profile} samples={stage.samples} compact={compact} />
+        : busy ? <Progress stage={stage} proxy={profile.form.proxy} onStop={stop} onCode={() => setStage({ name: "authenticating", codeAccepted: true })} />
+        : problemOf(profile) ? <Message message={{ kind: "error", text: problemOf(profile) }} />
+        : <Login profile={profile} draft={draft} setDraft={setDraft} setForm={patch => { patchProfile({ form: { ...profile.form, ...patch } }); setMessage(null); }} message={message} onConnect={connect} onForget={() => { patchProfile({ saved: false }); setDraft({ ...draft, remember: false }); }} />}
+    </div>
+    {compact && stage.name === "connected" && <div className="footer"><button className="plain wide" onClick={stop}>断开连接</button></div>}
+  </>;
+
+  const splitWindow = <div className="window" data-screen-label="双栏窗口">
+    <aside className="sidebar"><Lights /><nav className="profiles" aria-label="连接配置">{profiles.map((p, i) => <button key={p.file} className="profile" aria-current={i === index} disabled={locked && i !== index} title={p.name} onClick={() => i !== index && select(i)}><span>{p.name}</span>{i === index && busy ? <i className={`dot ${stage.name === "connected" ? "on" : "wait"}`}></i> : problemOf(p) && <span title={problemOf(p)} style={{ color: "var(--warning)" }}><Icon name="alert" /></span>}</button>)}</nav>
+      <footer><button className="quiet" disabled={locked} title="⌘O" onClick={openProfile}><Icon name="plus" />打开配置</button><button className="quiet soft" disabled={locked} title="⌘R" onClick={refresh}><Icon name="refresh" />刷新</button></footer></aside>
+    <main className="main">
+      {profile && <header className="header">
+        {page !== "home" && <button className="quiet" aria-label="返回" title="Esc" onClick={goHome} style={{ marginLeft: -14 }}><Icon name="back" size={16} /></button>}
+        <div className="who"><h1>{PAGE_TITLE[page] || profile.name}</h1><div className="sub">{page === "home" ? <>{status}<span>·</span><span>{gatewayOf(profile)}</span>{profile.description && <><span>·</span><span>{profile.description}</span></>}</> : <span>{profile.name}</span>}</div></div>
+        {pageTools && <div className="tools">{pageTools.map(([key, text]) => <button key={key} className="quiet soft" onClick={() => { setMessage(null); setPage(key); }}>{text}</button>)}</div>}
+        {stage.name === "connected" && <button className="plain" onClick={stop}>断开连接</button>}
+      </header>}
+      {content}
+    </main>
+  </div>;
+
+  const compactWindow = <div className="window" data-screen-label="单栏窗口">
+    <header className="titlebar"><Lights />
+      {!profile ? <span></span> : page !== "home" ? <span className="picker">{PAGE_TITLE[page]}</span> : <Menu trigger={(open, toggle) => <button className="picker" aria-haspopup="menu" aria-expanded={open} disabled={busy} onClick={toggle}>{profile.name}{!busy && <Icon name="down" size={12} />}</button>}>
+        {profiles.map((p, i) => <button key={p.file} onClick={() => select(i)}><span className="tick">{i === index && <Icon name="check" size={12} />}</span>{p.name}</button>)}<hr /><button onClick={openProfile}><span className="tick"></span>打开配置…</button><button onClick={refresh}><span className="tick"></span>刷新</button></Menu>}
+      {page !== "home" ? <button className="quiet" onClick={goHome}>返回</button> : pageTools ? <Menu align="right" trigger={(open, toggle) => <button className="quiet" aria-label="配置操作" aria-haspopup="menu" aria-expanded={open} onClick={toggle}><Icon name="more" size={16} /></button>}>{pageTools.map(([key, text]) => <button key={key} onClick={() => { setMessage(null); setPage(key); }}>{text}</button>)}</Menu> : <span></span>}
+    </header>
+    <main className="main">{profile && <div className="compact-status">{page === "home" ? <>{status}<span>·</span><span>{gatewayOf(profile)}</span></> : <span>{profile.name}</span>}</div>}{content}</main>
+  </div>;
+
+  return <div className={`desk ${layout}`}>
+    {compact ? compactWindow : splitWindow}
+    {panelOpen ? <div className="review" aria-label="审稿控制">
+      <Segments className="small" label="布局" options={[["split", "A 双栏"], ["compact", "B 单栏"]]} value={layout} onChange={setLayout} />
+      <Segments className="small" label="外观" options={[["light", "浅色"], ["dark", "深色"]]} value={theme} onChange={setTheme} />
+      <label>跳到 <select value="" onChange={e => showScene(e.target.value)}><option value="" disabled>选择画面</option><option value="login">未连接</option><option value="challenge">等待验证码</option><option value="connected">已连接 12 分钟</option><option value="dropped">连接中断</option><option value="unknown">证书未受信任</option><option value="edit">编辑配置</option><option value="options">高级设置</option><option value="problem">配置不可用</option><option value="empty">没有配置</option></select></label>
+      <label>模拟流量 <select value={traffic} onChange={e => setTraffic(e.target.value)}><option value="browse">日常访问</option><option value="bulk">下载大文件</option><option value="idle">空闲</option></select></label>
+      <Check checked={needsCode} onChange={setNeedsCode}>需要验证码</Check>
+      <button className="quiet soft" onClick={() => setPanelOpen(false)}>隐藏</button>
+    </div> : <button className="plain review-open" onClick={() => setPanelOpen(true)}>审稿控制</button>}
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

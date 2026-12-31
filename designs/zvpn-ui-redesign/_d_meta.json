@@ -1,0 +1,23 @@
+{
+  "type": "design",
+  "designSystems": [],
+  "primaryDesignSystem": null,
+  "createdAt": "2026-12-31T03:47:36.967Z",
+  "updatedAt": "2026-12-31T04:00:05.790Z",
+  "assets": {
+    "ZVPN 主窗口": {
+      "versions": [
+        {
+          "path": "index.html",
+          "createdAt": "2026-12-31T03:48:19.533Z",
+          "status": "approved"
+        },
+        {
+          "path": "v1.html",
+          "createdAt": "2026-12-31T03:52:41.480Z",
+          "status": "changes-requested"
+        }
+      ]
+    }
+  }
+}

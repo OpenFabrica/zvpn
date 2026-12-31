@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+ <defs>
+  <linearGradient id="background" x2=".7" y2="1">
+   <stop stop-color="#4f8dff"/><stop offset="1" stop-color="#1340a8"/>
+  </linearGradient>
+  <linearGradient id="shield" x2=".5" y2="1">
+   <stop stop-color="white"/><stop offset="1" stop-color="#dce8ff"/>
+  </linearGradient>
+  <filter id="lift" color-interpolation-filters="sRGB" x="-.2" y="-.2" width="1.4" height="1.55">
+   <feGaussianBlur stdDeviation="15"/>
+  </filter>
+  <path id="shape" d="M512 224 C530 224 673 280 726 302 Q756 314 756 347 L756 485 C756 632 655 726 535 792 Q512 804 489 792 C369 726 268 632 268 485 L268 347 Q268 314 298 302 C351 280 494 224 512 224Z"/>
+ </defs>
+ <rect x="102" y="115" width="820" height="820" rx="190" fill="#061433" opacity=".28" filter="url(#lift)"/>
+ <rect x="102" y="102" width="820" height="820" rx="190" fill="url(#background)"/>
+ <use href="#shape" fill="#0b2560" y="20" opacity=".35" filter="url(#lift)"/>
+ <use href="#shape" fill="url(#shield)"/>
+ <path d="M421 405H603L423 596H603" fill="none" stroke="url(#background)" stroke-linejoin="round" stroke-linecap="round" stroke-width="64"/>
+</svg>

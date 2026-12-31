@@ -1,0 +1,19 @@
+{
+  "name": "ZVPN",
+  "slug": "zvpn",
+  "identifier": "app.zvpn.desktop",
+  "version": "0.3.0",
+  "out": "build",
+  "resources": [
+    ".work/ThirdPartyNotices.txt"
+  ],
+  "macos": {
+    "notarize": {
+      "keychainProfile": "aster-notary"
+    }
+  },
+  "updates": {
+    "publicKey": "KpNSahbGILTc5cW7iAL0EDWEIBoHxZ+vRxor3cszSYA=",
+    "github": "OpenFabrica/zvpn"
+  }
+}

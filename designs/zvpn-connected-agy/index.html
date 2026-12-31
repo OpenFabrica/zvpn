@@ -1,0 +1,2480 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZVPN「已连接」界面 — 3 个风格方案</title>
+<style>
+:root {
+  /* Workbench chrome */
+  --desk: #d4dae3;
+  --desk-bar: #ffffff;
+  --desk-border: rgba(20, 30, 50, 0.12);
+  --desk-text: #1c2432;
+  --desk-muted: #525c6b;
+
+  /* ZVPN Light Theme Tokens (aligned with view.go) */
+  --canvas: #f4f6f9;
+  --side: #e9edf2;
+  --surface: #ffffff;
+  --surface-subtle: #eef2f7;
+  --surface-blue: #edf3fe;
+  --surface-blue-line: #cdddf9;
+  --hover: #e3e8ef;
+  --press: #d6dde7;
+  --line: #d3dae3;
+  --line-soft: #e3e8ef;
+  --field-line: #c3cbd6;
+
+  --text: #141a24;
+  --muted: #525c6b;
+  --faint: #c6ced9;
+
+  /* Brand Blue & Semantic */
+  --accent: #1a54cc;
+  --accent-fill: #1f5fe0;
+  --accent-hover: #1a52c4;
+  --accent-press: #1646aa;
+  --tint: #dde8fd;
+
+  /* Scheme 3 Solid Banner */
+  --banner-bg: #1f5fe0;
+  --banner-bg-end: #1b54cc;
+  --banner-text: #ffffff;
+  --banner-muted: #e6efff;
+  --banner-btn-bg: rgba(255, 255, 255, 0.16);
+  --banner-btn-hover: rgba(255, 255, 255, 0.25);
+  --banner-btn-press: rgba(255, 255, 255, 0.34);
+  --banner-btn-line: rgba(255, 255, 255, 0.36);
+  --banner-chip: rgba(255, 255, 255, 0.18);
+
+  /* Traffic colors */
+  --down: #1f5fe0;
+  --down-text: #1a54cc;
+  --down-soft: #e3ecfd;
+  --up: #12999a;
+  --up-text: #0b6b6d;
+  --up-soft: #dff4f4;
+
+  /* Alert colors */
+  --danger: #b3261e;
+  --danger-bg: #fdeeee;
+  --danger-line: #f3c6c3;
+  --warning: #7a4f00;
+  --warning-dot: #c98500;
+
+  /* Elevation */
+  --win-shadow: 0 0 0 0.5px rgba(10, 20, 40, 0.24), 0 22px 56px rgba(10, 20, 40, 0.22);
+  --card-shadow: 0 1px 2px rgba(20, 35, 65, 0.06);
+  --lift: 0 1px 2px rgba(20, 35, 65, 0.16);
+}
+
+[data-theme="dark"] {
+  --desk: #0d0f13;
+  --desk-bar: #1a1e25;
+  --desk-border: rgba(255, 255, 255, 0.11);
+  --desk-text: #eceff4;
+  --desk-muted: #a3acb9;
+
+  /* ZVPN Dark Theme Tokens (aligned with view.go) */
+  --canvas: #181b20;
+  --side: #1f2329;
+  --surface: #252a32;
+  --surface-subtle: #1e2229;
+  --surface-blue: #1c2536;
+  --surface-blue-line: #2c3c57;
+  --hover: #303641;
+  --press: #3a414d;
+  --line: #363e4a;
+  --line-soft: #2e3540;
+  --field-line: #4a5361;
+
+  --text: #eceff4;
+  --muted: #a3acb9;
+  --faint: #434b57;
+
+  /* Brand Blue & Semantic */
+  --accent: #8db4ff;
+  --accent-fill: #2f6be6;
+  --accent-hover: #3f79ee;
+  --accent-press: #285dcb;
+  --tint: #263a5e;
+
+  /* Scheme 3 Solid Banner (deeper cobalt derived from #2f6be6 for >5.5:1 secondary text contrast) */
+  --banner-bg: #2354bd;
+  --banner-bg-end: #1d46a1;
+  --banner-text: #ffffff;
+  --banner-muted: #dce8ff;
+  --banner-btn-bg: rgba(255, 255, 255, 0.14);
+  --banner-btn-hover: rgba(255, 255, 255, 0.24);
+  --banner-btn-press: rgba(255, 255, 255, 0.32);
+  --banner-btn-line: rgba(255, 255, 255, 0.32);
+  --banner-chip: rgba(255, 255, 255, 0.16);
+
+  /* Traffic colors */
+  --down: #4c86f5;
+  --down-text: #8db4ff;
+  --down-soft: #223352;
+  --up: #22a69a;
+  --up-text: #46cfc3;
+  --up-soft: #1c3837;
+
+  /* Alert colors */
+  --danger: #ff8a80;
+  --danger-bg: #362022;
+  --danger-line: #5e3134;
+  --warning: #e6b963;
+  --warning-dot: #e2b45c;
+
+  /* Elevation */
+  --win-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 24px 64px rgba(0, 0, 0, 0.62);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.26);
+  --lift: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--text);
+  font: 13px/1.5 -apple-system, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+button:disabled { cursor: not-allowed; }
+h1, h2, h3, p, dl, dd, dt, ul, li { margin: 0; padding: 0; }
+svg { display: block; flex: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tnum { font-variant-numeric: tabular-nums; }
+.mono {
+  font-family: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   TOP REVIEW CONTROL BAR (outside macOS window)
+   ========================================================= */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--desk-bar);
+  border-bottom: 1px solid var(--desk-border);
+  padding: 10px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+}
+.ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ctrl-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--desk-muted);
+  white-space: nowrap;
+}
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--hover);
+  gap: 1px;
+}
+.seg button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.seg button:hover:not([aria-pressed="true"]) {
+  color: var(--text);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--lift);
+}
+[data-theme="dark"] .seg button[aria-pressed="true"] {
+  background: #3d4552;
+}
+.ctrl-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+}
+
+/* =========================================================
+   STAGE & MACOS WINDOW CHROME
+   ========================================================= */
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 24px 20px 32px;
+  gap: 16px;
+}
+.window {
+  position: relative;
+  width: 820px;
+  height: 580px;
+  display: flex;
+  background: var(--canvas);
+  border-radius: 11px;
+  box-shadow: var(--win-shadow);
+  overflow: hidden;
+  transition: width 0.2s ease, height 0.2s ease;
+}
+.window.narrow {
+  width: 710px;
+  height: 520px;
+}
+
+/* Subtle native-style scrollbars */
+.s1-body, .s2-inspector-body, .s3-body, .profiles {
+  scrollbar-width: thin;
+  scrollbar-color: var(--faint) transparent;
+}
+.s1-body::-webkit-scrollbar,
+.s2-inspector-body::-webkit-scrollbar,
+.s3-body::-webkit-scrollbar,
+.profiles::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.s1-body::-webkit-scrollbar-thumb,
+.s2-inspector-body::-webkit-scrollbar-thumb,
+.s3-body::-webkit-scrollbar-thumb,
+.profiles::-webkit-scrollbar-thumb {
+  background: var(--faint);
+  border-radius: 3px;
+}
+.s1-body::-webkit-scrollbar-track,
+.s2-inspector-body::-webkit-scrollbar-track,
+.s3-body::-webkit-scrollbar-track,
+.profiles::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Hidden titlebar controls overlay (Traffic lights + Sidebar toggle) */
+.win-controls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 52px;
+  padding: 0 12px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 15;
+  pointer-events: none;
+}
+.win-controls > * { pointer-events: auto; }
+.lights {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lights i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+}
+.lights i:nth-child(2) { background: #febc2e; }
+.lights i:nth-child(3) { background: #28c840; }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.icon-btn:active:not(:disabled) {
+  background: var(--press);
+}
+.icon-btn[aria-expanded="true"] {
+  color: var(--text);
+}
+
+/* =========================================================
+   SIDEBAR (204px when expanded, 0 when collapsed)
+   ========================================================= */
+.sidebar {
+  width: 204px;
+  flex: none;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.window.sidebar-collapsed .sidebar {
+  display: none;
+}
+.sidebar-top {
+  height: 52px;
+  flex: none;
+}
+.sidebar-section-label {
+  padding: 2px 18px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.profiles {
+  flex: 1;
+  overflow: auto;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.profile-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+.profile-item .p-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-item[aria-current="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.profile-item:disabled {
+  color: var(--muted);
+  opacity: 0.62;
+}
+.profile-item:not(:disabled):not([aria-current="true"]):hover {
+  background: var(--hover);
+}
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* =========================================================
+   SHARED UI PRIMITIVES (MyGo UI compatible)
+   ========================================================= */
+.main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  container-name: main;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+.dot.on { background: var(--accent-fill); }
+.dot.warn { background: var(--warning-dot); }
+.dot.err { background: var(--danger); }
+
+.btn-plain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 7px;
+  border: 1px solid var(--field-line);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.btn-plain:hover:not(:disabled) { background: var(--hover); }
+.btn-plain:active:not(:disabled) { background: var(--press); }
+.btn-plain:disabled { opacity: 0.55; }
+
+.btn-danger-outline {
+  border-color: var(--field-line);
+  color: var(--text);
+}
+.btn-danger-outline:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.btn-danger-outline:active:not(:disabled) {
+  background: var(--danger-line);
+}
+
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background-color 0.12s ease;
+}
+.btn-quiet:hover:not(:disabled) { background: var(--hover); }
+.btn-quiet:active:not(:disabled) { background: var(--press); }
+.btn-quiet:disabled { opacity: 0.45; }
+.btn-quiet.soft { color: var(--muted); }
+.btn-quiet.link { color: var(--accent); font-weight: 500; }
+
+.spin {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--faint);
+  border-top-color: currentColor;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+.swatch.down { background: var(--down); }
+.swatch.up { background: var(--up); }
+
+/* Alert banner (error / disconnecting state) */
+.alert-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  flex: none;
+}
+.alert-bar.error {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
+}
+.alert-bar.info {
+  background: var(--surface-blue);
+  border: 1px solid var(--surface-blue-line);
+  color: var(--accent);
+}
+.alert-bar .alert-text { flex: 1; min-width: 0; font-weight: 500; }
+
+/* Route chips */
+.route-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 6px;
+}
+.route-chip {
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.route-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+/* =========================================================
+   SCHEME 1: 蓝图隧道 (Tunnel Blueprint)
+   Composition: Unified toolbar + horizontal Tunnel Diagram hero
+                + flat session traffic bar + expandable routes
+   ========================================================= */
+.s1-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.s1-topbar {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px 0 24px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+.window.sidebar-collapsed .s1-topbar {
+  padding-left: 132px;
+}
+.s1-title-group {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.s1-title-group h1 {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.s1-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.s1-pill.warn { background: var(--surface-subtle); color: var(--warning); }
+.s1-pill.err { background: var(--danger-bg); color: var(--danger); }
+
+.s1-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Hero Tunnel Blueprint Card */
+.s1-tunnel-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  padding: 20px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.s1-tunnel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.s1-tunnel-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.s1-tunnel-mode {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.s1-topology {
+  display: grid;
+  grid-template-columns: minmax(156px, 186px) minmax(0, 1fr) minmax(156px, 186px);
+  align-items: center;
+  gap: 14px;
+}
+.s1-node {
+  padding: 12px 13px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.s1-node-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.s1-node-primary {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.s1-node-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.s1-node-ip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.s1-copy-mini {
+  font-size: 11px;
+  color: var(--accent);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 500;
+  flex: none;
+}
+.s1-copy-mini:hover { background: var(--tint); }
+.s1-copy-mini:active { background: var(--press); }
+
+.s1-bridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 4px;
+}
+.s1-clock-block {
+  text-align: center;
+}
+.s1-clock {
+  font-size: 38px;
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.s1-clock-caption {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Bidirectional live lanes */
+.s1-lanes {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.s1-lane {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.s1-lane-dir {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.s1-lane-dir.down { color: var(--down-text); }
+.s1-lane-dir.up { color: var(--up-text); }
+.s1-lane-track {
+  position: relative;
+  height: 10px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.s1-lane-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--line);
+  border-radius: 1px;
+}
+.s1-lane-ticks {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+.s1-tick {
+  height: 4px;
+  border-radius: 2px;
+  background: transparent;
+}
+.s1-tick.active-down { background: var(--down); }
+.s1-tick.active-up { background: var(--up); }
+.s1-tick.idle-mark { background: var(--line); height: 2px; align-self: center; }
+.s1-lane-rate {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  min-width: 68px;
+  text-align: right;
+}
+.s1-lane-rate.muted { color: var(--muted); font-weight: 500; }
+
+/* Scheme 1 Traffic Strip (Unified, not 3 mini cards) */
+.s1-traffic-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.s1-traffic-row {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.s1-traffic-sep {
+  height: 40px;
+  background: var(--line-soft);
+}
+.s1-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.s1-metric-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.s1-metric-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.s1-metric-val {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.s1-metric-rate {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.s1-ratio-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface-subtle);
+  gap: 2px;
+}
+.s1-ratio-down { background: var(--down); border-radius: 3px 0 0 3px; }
+.s1-ratio-up { background: var(--up); border-radius: 0 3px 3px 0; }
+.s1-ratio-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Scheme 1 Routes Card */
+.s1-routes-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  padding: 13px 20px;
+}
+.s1-routes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.s1-routes-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.s1-routes-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.s1-routes-summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+.s1-routes-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* Container query for Scheme 1 when main < 580px (710px + expanded sidebar = 505px) */
+@container main (max-width: 579px) {
+  .s1-topbar { padding-left: 16px; padding-right: 16px; }
+  .s1-body { padding: 14px 16px 16px; gap: 11px; }
+  .s1-tunnel-card { padding: 14px 15px; gap: 12px; }
+  .s1-topology {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .s1-bridge {
+    grid-column: 1 / -1;
+    order: -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 2px 6px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .s1-clock-block { text-align: left; flex: none; }
+  .s1-clock { font-size: 28px; }
+  .s1-lanes { flex: 1; min-width: 0; }
+  .s1-node { padding: 10px 11px; }
+  .s1-node-primary { font-size: 13px; }
+  .s1-lane-rate { min-width: 58px; font-size: 11px; }
+  .s1-traffic-card { padding: 13px 15px; gap: 10px; }
+  .s1-traffic-row { gap: 12px; }
+  .s1-metric-val { font-size: 18px; }
+  .s1-routes-card { padding: 12px 15px; }
+}
+
+/* =========================================================
+   SCHEME 2: 静谧时计 (Quiet Chronometer)
+   Composition: Full-height Asymmetric Left Focus Pillar (42%)
+                + Right Inspector with 36px Mini Sparkline & Facts
+   ========================================================= */
+.s2-wrap {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+}
+.s2-pillar {
+  background: var(--surface-blue);
+  border-right: 1px solid var(--surface-blue-line);
+  padding: 58px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.s2-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.s2-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.s2-status-line.warn { color: var(--warning); }
+.s2-status-line.err { color: var(--danger); }
+.s2-identity h1 {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s2-gateway {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s2-chrono {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 18px 0;
+}
+.s2-dial {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.s2-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.s2-dial-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.s2-dial-time {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.s2-dial-state {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.s2-dial-state.muted { color: var(--muted); }
+.s2-dial-state.err { color: var(--danger); }
+
+.s2-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.s2-disconnect {
+  width: 100%;
+  height: 36px;
+}
+.s2-action-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Right Inspector */
+.s2-inspector {
+  background: var(--canvas);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.s2-inspector-bar {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.s2-inspector-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.s2-inspector-tag {
+  font-size: 12px;
+  color: var(--muted);
+}
+.s2-inspector-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.s2-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.s2-group-head {
+  padding: 12px 16px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line-soft);
+}
+.s2-group-head h2 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.s2-group-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Traffic compact ledger inside Scheme 2 */
+.s2-traffic-list {
+  display: flex;
+  flex-direction: column;
+}
+.s2-traffic-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px 16px;
+}
+.s2-traffic-item + .s2-traffic-item {
+  border-top: 1px solid var(--line-soft);
+}
+.s2-t-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 500;
+}
+.s2-t-total {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.s2-t-rate {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 82px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 36px Mini Sparkline Band */
+.s2-spark-section {
+  border-top: 1px solid var(--line-soft);
+  padding: 10px 16px 12px;
+  background: var(--surface-subtle);
+}
+.s2-spark-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.s2-spark-box {
+  position: relative;
+  height: 40px;
+  width: 100%;
+  cursor: crosshair;
+}
+.s2-spark-box svg {
+  width: 100%;
+  height: 40px;
+  display: block;
+}
+.s2-spark-tip {
+  position: absolute;
+  top: -32px;
+  z-index: 4;
+  pointer-events: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+/* Key-Value Inspector Rows */
+.s2-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  min-height: 40px;
+}
+.s2-kv-row + .s2-kv-row {
+  border-top: 1px solid var(--line-soft);
+}
+.s2-kv-k {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.s2-kv-v {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  min-width: 0;
+}
+.s2-routes-drawer {
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-subtle);
+}
+
+/* Container query for Scheme 2: medium (615px) vs narrow (505px) */
+@container main (max-width: 650px) {
+  .s2-wrap { grid-template-columns: 224px minmax(0, 1fr); }
+  .s2-pillar { padding: 54px 16px 18px; }
+  .s2-dial { width: 152px; height: 152px; }
+  .s2-dial-time { font-size: 25px; }
+  .s2-inspector-bar { padding: 0 16px; }
+  .s2-inspector-body { padding: 14px 16px 16px; gap: 12px; }
+}
+@container main (max-width: 550px) {
+  .s2-wrap {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .s2-pillar {
+    border-right: 0;
+    border-bottom: 1px solid var(--surface-blue-line);
+    padding: 14px 16px;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .s2-chrono {
+    padding: 0;
+    align-items: flex-end;
+    text-align: right;
+  }
+  .s2-dial {
+    width: auto;
+    height: auto;
+  }
+  .s2-dial svg { display: none; }
+  .s2-dial-time { font-size: 24px; }
+  .s2-dial-state { margin-top: 2px; }
+  .s2-actions { flex: none; }
+  .s2-action-hint { display: none; }
+  .s2-disconnect { width: auto; padding: 0 14px; height: 32px; }
+  .s2-inspector-bar { display: none; }
+  .s2-inspector { overflow: visible; }
+  .s2-inspector-body { overflow: visible; padding: 14px 16px 16px; }
+}
+
+/* =========================================================
+   SCHEME 3: 通道清单 (Network Ledger)
+   Composition: Clean titlebar + Solid Brand-Blue Hero Status Banner
+                + Two macOS Grouped Inset Cards (Log Rate Gauges + Route Table)
+   ========================================================= */
+.s3-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.s3-topbar {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 24px;
+}
+.window.sidebar-collapsed .s3-topbar {
+  padding-left: 132px;
+  justify-content: space-between;
+}
+.s3-top-caption {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.s3-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Solid Blue Hero Status Banner (no purple, no blur, no glow) */
+.s3-banner {
+  background: linear-gradient(180deg, var(--banner-bg) 0%, var(--banner-bg-end) 100%);
+  color: var(--banner-text);
+  border-radius: 10px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 1px 3px rgba(15, 35, 85, 0.22);
+}
+.s3-banner.is-error {
+  background: linear-gradient(180deg, #9d221b 0%, #851b15 100%);
+}
+.s3-banner-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.s3-banner-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.s3-banner h1 {
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--banner-text);
+}
+.s3-banner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--banner-chip);
+  color: var(--banner-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.s3-banner-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.s3-banner-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--banner-muted);
+  flex-wrap: wrap;
+}
+.s3-banner-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+}
+.s3-banner-clock {
+  text-align: right;
+}
+.s3-banner-clock-label {
+  font-size: 11px;
+  color: var(--banner-muted);
+}
+.s3-banner-clock-val {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--banner-text);
+}
+.s3-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 7px;
+  background: var(--banner-btn-bg);
+  border: 1px solid var(--banner-btn-line);
+  color: var(--banner-text);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.12s ease;
+}
+.s3-banner-btn:hover:not(:disabled) { background: var(--banner-btn-hover); }
+.s3-banner-btn:active:not(:disabled) { background: var(--banner-btn-press); }
+.s3-banner-btn:disabled { opacity: 0.6; }
+
+/* Scheme 3 Section Label & Grouped Cards */
+.s3-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.s3-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.s3-section-head h2 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.s3-section-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.s3-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+/* Dual Logarithmic Rate Gauge + Session Totals */
+.s3-traffic-grid {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+}
+.s3-traffic-col {
+  padding: 15px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.s3-traffic-divider {
+  background: var(--line-soft);
+}
+.s3-t-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.s3-t-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.s3-t-rate-pill {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.s3-t-rate-pill.idle { color: var(--muted); font-weight: 500; }
+.s3-t-amount {
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--text);
+}
+.s3-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.s3-gauge-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line-soft);
+  overflow: hidden;
+}
+.s3-gauge-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+.s3-gauge-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.2s ease;
+}
+.s3-gauge-fill.down { background: var(--down); }
+.s3-gauge-fill.up { background: var(--up); }
+.s3-gauge-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Scheme 3 Network & Route Table */
+.s3-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  min-height: 40px;
+}
+.s3-row + .s3-row {
+  border-top: 1px solid var(--line-soft);
+}
+.s3-row-k {
+  font-size: 12px;
+  color: var(--muted);
+}
+.s3-row-v {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s3-row-aux {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.s3-routes-panel {
+  border-top: 1px solid var(--line-soft);
+  padding: 12px 18px 14px;
+  background: var(--surface-subtle);
+}
+
+@container main (max-width: 560px) {
+  .s3-topbar { padding-left: 16px; padding-right: 16px; }
+  .s3-body { padding: 2px 16px 16px; gap: 11px; }
+  .s3-banner { padding: 14px 16px; gap: 12px; }
+  .s3-banner h1 { font-size: 18px; }
+  .s3-banner-clock-val { font-size: 18px; }
+  .s3-banner-right { gap: 10px; }
+  .s3-traffic-col { padding: 12px 14px; gap: 8px; }
+  .s3-t-amount { font-size: 20px; }
+  .s3-row { grid-template-columns: 76px minmax(0, 1fr) auto; padding: 9px 14px; }
+  .s3-routes-panel { padding: 10px 14px 12px; }
+}
+
+/* =========================================================
+   CAPTION FOOTER BELOW WINDOW (Scheme Rationale)
+   ========================================================= */
+.caption-card {
+  width: 820px;
+  max-width: 100%;
+  background: var(--desk-bar);
+  border: 1px solid var(--desk-border);
+  border-radius: 9px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--desk-muted);
+}
+.caption-card strong {
+  color: var(--desk-text);
+  font-weight: 600;
+}
+.caption-main {
+  flex: 1;
+  min-width: 0;
+}
+.caption-chart {
+  white-space: nowrap;
+  color: var(--accent);
+  font-weight: 500;
+}
+@media (max-width: 860px) {
+  .caption-card { width: 710px; flex-direction: column; gap: 4px; }
+  .caption-chart { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="toolbar" aria-label="设计稿切换控制栏">
+  <div class="ctrl-group">
+    <span class="ctrl-label">方案</span>
+    <div class="seg" role="group" aria-label="切换设计方案" id="ctrl-scheme">
+      <button type="button" data-val="1" aria-pressed="true">方案 1 · 蓝图隧道</button>
+      <button type="button" data-val="2" aria-pressed="false">方案 2 · 静谧时计</button>
+      <button type="button" data-val="3" aria-pressed="false">方案 3 · 通道清单</button>
+    </div>
+  </div>
+  <span class="ctrl-divider" aria-hidden="true"></span>
+  <div class="ctrl-group">
+    <span class="ctrl-label">外观</span>
+    <div class="seg" role="group" aria-label="切换浅色深色" id="ctrl-theme">
+      <button type="button" data-val="light" aria-pressed="true">浅色</button>
+      <button type="button" data-val="dark" aria-pressed="false">深色</button>
+    </div>
+  </div>
+  <span class="ctrl-divider" aria-hidden="true"></span>
+  <div class="ctrl-group">
+    <span class="ctrl-label">流量状态</span>
+    <div class="seg" role="group" aria-label="切换流量状态" id="ctrl-traffic">
+      <button type="button" data-val="idle" aria-pressed="true">空闲</button>
+      <button type="button" data-val="low" aria-pressed="false">少量</button>
+      <button type="button" data-val="heavy" aria-pressed="false">大量</button>
+    </div>
+  </div>
+  <span class="ctrl-divider" aria-hidden="true"></span>
+  <div class="ctrl-group">
+    <span class="ctrl-label">侧栏</span>
+    <div class="seg" role="group" aria-label="切换侧栏展开或折叠" id="ctrl-sidebar">
+      <button type="button" data-val="collapsed" aria-pressed="true">折叠</button>
+      <button type="button" data-val="expanded" aria-pressed="false">展开</button>
+    </div>
+  </div>
+  <span class="ctrl-divider" aria-hidden="true"></span>
+  <div class="ctrl-group">
+    <span class="ctrl-label">窗口</span>
+    <div class="seg" role="group" aria-label="切换窗口尺寸" id="ctrl-size">
+      <button type="button" data-val="normal" aria-pressed="true">820×580</button>
+      <button type="button" data-val="narrow" aria-pressed="false">710×520</button>
+    </div>
+  </div>
+  <span class="ctrl-divider" aria-hidden="true"></span>
+  <div class="ctrl-group">
+    <span class="ctrl-label">状态</span>
+    <div class="seg" role="group" aria-label="切换界面状态" id="ctrl-status">
+      <button type="button" data-val="connected" aria-pressed="true">已连接</button>
+      <button type="button" data-val="disconnecting" aria-pressed="false">断开中</button>
+      <button type="button" data-val="error" aria-pressed="false">异常</button>
+      <button type="button" data-val="empty-routes" aria-pressed="false">无分流</button>
+    </div>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="window sidebar-collapsed" id="zvpn-window" data-screen-label="ZVPN 已连接主窗口">
+    <!-- Hidden titlebar traffic lights + sidebar toggle -->
+    <div class="win-controls">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <button type="button" class="icon-btn" id="btn-sidebar-toggle" aria-label="展开侧栏" aria-expanded="false" title="展开侧栏">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="2.5" width="12" height="11" rx="2"></rect>
+          <line x1="6" y1="2.5" x2="6" y2="13.5"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Collapsible Sidebar (204px) -->
+    <aside class="sidebar" aria-label="配置列表">
+      <div class="sidebar-top"></div>
+      <div class="sidebar-section-label">连接配置</div>
+      <nav class="profiles" id="sidebar-profiles"></nav>
+      <footer class="sidebar-foot">
+        <button type="button" class="btn-quiet" disabled title="断开连接后可打开配置">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>
+          <span>打开配置</span>
+        </button>
+        <button type="button" class="btn-quiet soft" disabled title="断开连接后可刷新">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v2.6h-2.6"></path></svg>
+          <span>刷新</span>
+        </button>
+      </footer>
+    </aside>
+
+    <!-- Dynamic Scheme Content -->
+    <section class="main" id="main-host" aria-live="polite"></section>
+  </div>
+
+  <div class="caption-card" id="scheme-caption"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const PROFILES = [
+    { name: "办公网络", active: false },
+    { name: "研发中心", active: true },
+    { name: "示例内网", active: false }
+  ];
+
+  const NETWORK = {
+    profile: "研发中心",
+    gateway: "vpn.example.org:443",
+    ip: "10.253.247.221",
+    iface: "utun8",
+    mode: "系统分流",
+    routes: [
+      "10.20.0.0/16",
+      "10.30.0.0/16",
+      "10.48.12.0/24",
+      "172.18.0.0/16",
+      "172.20.4.0/22",
+      "192.168.60.0/24",
+      "192.168.72.0/24"
+    ],
+    skipped: 2
+  };
+
+  const TRAFFIC_STATES = {
+    idle: {
+      label: "空闲",
+      downTotal: "3.35 KB",
+      upTotal: "7.75 KB",
+      downRate: "0 B/s",
+      upRate: "0 B/s",
+      downRateBps: 0,
+      upRateBps: 0,
+      duration: "00:01:56",
+      downShare: 30,
+      upShare: 70,
+      statusNote: "通道已就绪 · 静默待机",
+      shortState: "隧道静默",
+      laneTicksDown: 0,
+      laneTicksUp: 0,
+      gaugeDownPct: 0,
+      gaugeUpPct: 0,
+      sparkMaxLabel: "1 KB/s",
+      sparkCeiling: 1024,
+      sparkIdle: true
+    },
+    low: {
+      label: "少量",
+      downTotal: "4.82 MB",
+      upTotal: "1.10 MB",
+      downRate: "12 KB/s",
+      upRate: "3 KB/s",
+      downRateBps: 12288,
+      upRateBps: 3072,
+      duration: "00:42:10",
+      downShare: 81,
+      upShare: 19,
+      statusNote: "低速内网通信中",
+      shortState: "低速传输",
+      laneTicksDown: 5,
+      laneTicksUp: 3,
+      gaugeDownPct: 38,
+      gaugeUpPct: 24,
+      sparkMaxLabel: "30 KB/s",
+      sparkCeiling: 30720,
+      sparkIdle: false
+    },
+    heavy: {
+      label: "大量",
+      downTotal: "1.26 GB",
+      upTotal: "184 MB",
+      downRate: "5.6 MB/s",
+      upRate: "140 KB/s",
+      downRateBps: 5872025,
+      upRateBps: 143360,
+      duration: "03:12:45",
+      downShare: 87,
+      upShare: 13,
+      statusNote: "高吞吐传输中",
+      shortState: "高速传输",
+      laneTicksDown: 11,
+      laneTicksUp: 6,
+      gaugeDownPct: 88,
+      gaugeUpPct: 58,
+      sparkMaxLabel: "10 MB/s",
+      sparkCeiling: 10485760,
+      sparkIdle: false
+    }
+  };
+
+  const SCHEME_META = {
+    1: {
+      name: "方案 1 · 蓝图隧道",
+      focus: "以「本机接口 ↔ 持续时长隧道 ↔ 网关」的水平网络拓扑为唯一视觉中心，空闲时仍清晰呈现隧道连通与双向状态。",
+      chart: "速率图处理：去掉 60 柱时间速率图，改为双向通道刻度轨 + 本次收发比例条"
+    },
+    2: {
+      name: "方案 2 · 静谧时计",
+      focus: "以左侧浅蓝主舞台中的大号连接时长与断连控制中枢为核心焦点，右侧以检查器分组承载流量与网络参数。",
+      chart: "速率图处理：保留但压低为 40px 迷你折线脉搏带（支持悬停读数，空闲时呈平稳待机基线）"
+    },
+    3: {
+      name: "方案 3 · 通道清单",
+      focus: "以顶部纯蓝「已连接」状态横幅建立强确认焦点，下方采用 macOS 紧凑分组清单展示对数速率刻度与路由表。",
+      chart: "速率图处理：去掉时间轴，改为双通道水平对数速率刻度仪（跨 B/s 至 MB/s 均有明确标尺反馈）"
+    }
+  };
+
+  // Deterministic 60-second sparkline series for Scheme 2
+  function buildSeries(kind) {
+    const out = [];
+    for (let i = 0; i < 60; i++) {
+      if (kind === "idle") {
+        const down = i === 13 ? 190 : i === 41 ? 240 : 0;
+        const up = i === 13 ? 140 : i === 41 ? 180 : 0;
+        out.push({ down, up });
+      } else if (kind === "low") {
+        const wave = Math.sin(i * 0.34) * 0.45 + Math.cos(i * 0.17) * 0.35 + 0.85;
+        const spike = (i === 18 || i === 44) ? 1.55 : 1;
+        const down = i === 59 ? 12288 : Math.round(Math.max(1200, 10500 * wave * spike));
+        const up = i === 59 ? 3072 : Math.round(Math.max(600, 2800 * (0.7 + 0.5 * Math.sin(i * 0.29 + 1))));
+        out.push({ down, up });
+      } else {
+        const wave = 0.68 + 0.26 * Math.sin(i * 0.26) + 0.18 * Math.cos(i * 0.58) + (i > 34 && i < 46 ? 0.2 : 0);
+        const down = i === 59 ? 5872025 : Math.round(5400000 * Math.max(0.32, Math.min(1.42, wave)));
+        const up = i === 59 ? 143360 : Math.round(140000 * (0.7 + 0.4 * Math.sin(i * 0.31 + 0.8)));
+        out.push({ down, up });
+      }
+    }
+    return out;
+  }
+
+  const SPARK_SERIES = {
+    idle: buildSeries("idle"),
+    low: buildSeries("low"),
+    heavy: buildSeries("heavy")
+  };
+
+  function formatRate(bps) {
+    if (bps < 1) return "0 B/s";
+    if (bps < 1024) return Math.round(bps) + " B/s";
+    if (bps < 1024 * 1024) {
+      const kb = bps / 1024;
+      return (kb >= 10 ? Math.round(kb) : kb.toFixed(1)) + " KB/s";
+    }
+    const mb = bps / (1024 * 1024);
+    return (mb >= 10 ? mb.toFixed(1) : mb.toFixed(1)) + " MB/s";
+  }
+
+  // App state
+  const state = {
+    scheme: "1",
+    theme: "light",
+    traffic: "idle",
+    sidebar: "collapsed",
+    size: "normal",
+    status: "connected", // connected | disconnecting | error | empty-routes
+    routesOpen: false,
+    copied: false,
+    sparkHover: null
+  };
+
+  let copyTimer = null;
+  let disconnectTimer = null;
+
+  const elWindow = document.getElementById("zvpn-window");
+  const elProfiles = document.getElementById("sidebar-profiles");
+  const elMain = document.getElementById("main-host");
+  const elCaption = document.getElementById("scheme-caption");
+  const elSidebarToggle = document.getElementById("btn-sidebar-toggle");
+
+  function statusInfo() {
+    if (state.status === "disconnecting") {
+      return { text: "正在断开…", dotClass: "warn", pillClass: "warn", isDisconnecting: true, isError: false };
+    }
+    if (state.status === "error") {
+      return { text: "连接异常", dotClass: "err", pillClass: "err", isDisconnecting: false, isError: true };
+    }
+    return { text: "已连接", dotClass: "on", pillClass: "", isDisconnecting: false, isError: false };
+  }
+
+  function routeSummaryText() {
+    if (state.status === "empty-routes") {
+      return "0 条生效（网关未下发内网分流网段）";
+    }
+    return `${NETWORK.routes.length} 条，跳过 ${NETWORK.skipped} 条`;
+  }
+
+  function renderAlertBanner() {
+    if (state.status === "error") {
+      return `
+        <div class="alert-bar error" role="alert">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.2"></circle>
+            <path d="M8 5v3.6M8 11.1v.1"></path>
+          </svg>
+          <span class="alert-text">网关响应超时，隧道连接可能已中断。请检查网络或重新连接。</span>
+          <button type="button" class="btn-quiet link" data-action="restore-connected">恢复状态</button>
+        </div>`;
+    }
+    if (state.status === "disconnecting") {
+      return `
+        <div class="alert-bar info" role="status">
+          <span class="spin" aria-hidden="true"></span>
+          <span class="alert-text">正在关闭 utun8 接口并恢复系统路由…</span>
+          <button type="button" class="btn-quiet link" data-action="restore-connected">取消预览</button>
+        </div>`;
+    }
+    return "";
+  }
+
+  function renderRouteList() {
+    if (state.status === "empty-routes") {
+      return `<p class="route-note" style="margin-top:0">当前会话未下发分流网段，仅保持与网关的基本连通。</p>`;
+    }
+    const chips = NETWORK.routes.map(r => `<div class="route-chip mono">${r}</div>`).join("");
+    return `
+      <div class="route-grid">${chips}</div>
+      <p class="route-note">已跳过 ${NETWORK.skipped} 条与本地网络冲突或超出私有范围的路由，优先保留本机网络连通。</p>
+    `;
+  }
+
+  function renderSidebar() {
+    const st = statusInfo();
+    elProfiles.innerHTML = PROFILES.map(p => {
+      const dotHtml = p.active ? `<i class="dot ${st.dotClass}" aria-hidden="true"></i>` : "";
+      const title = p.active ? `${p.name}（${st.text}）` : `${p.name}（断开连接后可切换）`;
+      return `
+        <button type="button" class="profile-item"
+          ${p.active ? 'aria-current="true"' : "disabled"}
+          title="${title}">
+          <span class="p-name">${p.name}</span>
+          ${dotHtml}
+        </button>`;
+    }).join("");
+  }
+
+  /* ================= SCHEME 1: 蓝图隧道 ================= */
+  function renderScheme1() {
+    const t = TRAFFIC_STATES[state.traffic];
+    const st = statusInfo();
+    const isEmptyRoutes = state.status === "empty-routes";
+    const downTicks = Array.from({ length: 12 }, (_, idx) => {
+      if (t.laneTicksDown === 0) return `<span class="s1-tick idle-mark"></span>`;
+      const active = idx >= (12 - t.laneTicksDown);
+      return `<span class="s1-tick ${active ? "active-down" : "idle-mark"}"></span>`;
+    }).join("");
+    const upTicks = Array.from({ length: 12 }, (_, idx) => {
+      if (t.laneTicksUp === 0) return `<span class="s1-tick idle-mark"></span>`;
+      const active = idx < t.laneTicksUp;
+      return `<span class="s1-tick ${active ? "active-up" : "idle-mark"}"></span>`;
+    }).join("");
+
+    const captionLine = st.isError
+      ? "网关无响应"
+      : st.isDisconnecting
+        ? "正在关闭隧道"
+        : t.statusNote;
+
+    return `
+      <div class="s1-wrap">
+        <header class="s1-topbar">
+          <div class="s1-title-group">
+            <h1>${NETWORK.profile}</h1>
+            <span class="s1-pill ${st.pillClass}">
+              <i class="dot ${st.dotClass}" aria-hidden="true"></i>
+              <span>${st.text}</span>
+            </span>
+          </div>
+          <button type="button" class="btn-plain btn-danger-outline" data-action="disconnect" ${st.isDisconnecting ? "disabled" : ""}>
+            ${st.isDisconnecting ? '<span class="spin" aria-hidden="true"></span><span>正在断开…</span>' : "断开连接"}
+          </button>
+        </header>
+
+        <div class="s1-body">
+          ${renderAlertBanner()}
+
+          <section class="s1-tunnel-card" aria-label="隧道链路概览">
+            <div class="s1-tunnel-head">
+              <span class="s1-tunnel-kicker">当前加密隧道</span>
+              <span class="s1-tunnel-mode">${NETWORK.mode} · ${captionLine}</span>
+            </div>
+
+            <div class="s1-topology">
+              <div class="s1-node">
+                <div class="s1-node-tag">
+                  <span>本机接口</span>
+                  <span class="mono">${NETWORK.iface}</span>
+                </div>
+                <div class="s1-node-primary mono">${NETWORK.ip}</div>
+                <div class="s1-node-ip-row">
+                  <span class="s1-node-sub">虚拟 IP</span>
+                  <button type="button" class="s1-copy-mini" data-action="copy-ip">${state.copied ? "已复制" : "复制"}</button>
+                </div>
+              </div>
+
+              <div class="s1-bridge">
+                <div class="s1-clock-block">
+                  <div class="s1-clock tnum" aria-label="连接时长 ${t.duration}">${t.duration}</div>
+                  <div class="s1-clock-caption">本次连接时长</div>
+                </div>
+                <div class="s1-lanes" aria-label="实时上下行速率">
+                  <div class="s1-lane">
+                    <span class="s1-lane-dir down" title="当前下载速率">↓</span>
+                    <div class="s1-lane-track">
+                      <span class="s1-lane-line"></span>
+                      <div class="s1-lane-ticks">${downTicks}</div>
+                    </div>
+                    <span class="s1-lane-rate tnum ${t.downRateBps === 0 ? "muted" : ""}">${t.downRate}</span>
+                  </div>
+                  <div class="s1-lane">
+                    <span class="s1-lane-dir up" title="当前上传速率">↑</span>
+                    <div class="s1-lane-track">
+                      <span class="s1-lane-line"></span>
+                      <div class="s1-lane-ticks">${upTicks}</div>
+                    </div>
+                    <span class="s1-lane-rate tnum ${t.upRateBps === 0 ? "muted" : ""}">${t.upRate}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="s1-node">
+                <div class="s1-node-tag">
+                  <span>远程网关</span>
+                  <span>TLS</span>
+                </div>
+                <div class="s1-node-primary" title="${NETWORK.profile}">${NETWORK.profile}</div>
+                <div class="s1-node-sub mono" title="${NETWORK.gateway}">${NETWORK.gateway}</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="s1-traffic-card" aria-label="本次流量统计">
+            <div class="s1-traffic-row">
+              <div class="s1-metric">
+                <div class="s1-metric-left">
+                  <span class="s1-metric-label"><i class="swatch down" aria-hidden="true"></i>本次下载</span>
+                  <span class="s1-metric-val tnum">${t.downTotal}</span>
+                </div>
+                <span class="s1-metric-rate tnum">当前 ${t.downRate}</span>
+              </div>
+              <div class="s1-traffic-sep" aria-hidden="true"></div>
+              <div class="s1-metric">
+                <div class="s1-metric-left">
+                  <span class="s1-metric-label"><i class="swatch up" aria-hidden="true"></i>本次上传</span>
+                  <span class="s1-metric-val tnum">${t.upTotal}</span>
+                </div>
+                <span class="s1-metric-rate tnum">当前 ${t.upRate}</span>
+              </div>
+            </div>
+            <div class="s1-ratio-bar" aria-hidden="true">
+              <div class="s1-ratio-down" style="width:${t.downShare}%"></div>
+              <div class="s1-ratio-up" style="width:${t.upShare}%"></div>
+            </div>
+            <div class="s1-ratio-foot">
+              <span>仅统计本次连接收发总量</span>
+              <span class="tnum">下载占比 ${t.downShare}% · 上传占比 ${t.upShare}%</span>
+            </div>
+          </section>
+
+          <section class="s1-routes-card" aria-label="分流网段">
+            <div class="s1-routes-head">
+              <div class="s1-routes-info">
+                <span class="s1-routes-title">分流网段</span>
+                <span class="s1-routes-summary">${routeSummaryText()}</span>
+              </div>
+              ${isEmptyRoutes ? "" : `
+                <button type="button" class="btn-quiet link" data-action="toggle-routes" aria-expanded="${state.routesOpen}">
+                  <span>${state.routesOpen ? "收起列表" : "查看网段"}</span>
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${state.routesOpen ? 180 : 0}deg)" aria-hidden="true">
+                    <path d="M4 6.5 8 10.5l4-4"></path>
+                  </svg>
+                </button>`}
+            </div>
+            ${(state.routesOpen || isEmptyRoutes) ? `<div class="s1-routes-body">${renderRouteList()}</div>` : ""}
+          </section>
+        </div>
+      </div>`;
+  }
+
+  /* ================= SCHEME 2: 静谧时计 ================= */
+  function buildSparklineSvg(kind) {
+    const series = SPARK_SERIES[kind];
+    const t = TRAFFIC_STATES[kind];
+    const w = 420;
+    const h = 40;
+    const topPad = 4;
+    const baseY = h - 4;
+    const span = baseY - topPad;
+    const step = w / (series.length - 1);
+
+    const ptsDown = series.map((s, i) => {
+      const x = (i * step).toFixed(1);
+      const y = (baseY - Math.min(1, s.down / t.sparkCeiling) * span).toFixed(1);
+      return [x, y];
+    });
+    const ptsUp = series.map((s, i) => {
+      const x = (i * step).toFixed(1);
+      const y = (baseY - Math.min(1, s.up / t.sparkCeiling) * span).toFixed(1);
+      return [x, y];
+    });
+
+    const lineDown = ptsDown.map((p, i) => (i === 0 ? "M" : "L") + p[0] + "," + p[1]).join(" ");
+    const areaDown = lineDown + ` L${w},${baseY} L0,${baseY} Z`;
+    const lineUp = ptsUp.map((p, i) => (i === 0 ? "M" : "L") + p[0] + "," + p[1]).join(" ");
+
+    let hoverGuide = "";
+    if (state.sparkHover !== null && state.sparkHover >= 0 && state.sparkHover < series.length) {
+      const hx = (state.sparkHover * step).toFixed(1);
+      const hyD = ptsDown[state.sparkHover][1];
+      const hyU = ptsUp[state.sparkHover][1];
+      hoverGuide = `
+        <line x1="${hx}" y1="0" x2="${hx}" y2="${h}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"></line>
+        <circle cx="${hx}" cy="${hyD}" r="2.8" fill="var(--down)"></circle>
+        <circle cx="${hx}" cy="${hyU}" r="2.4" fill="var(--up)"></circle>
+      `;
+    }
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="近 60 秒上下行速率迷你波形">
+        <line x1="0" y1="${baseY}" x2="${w}" y2="${baseY}" stroke="var(--line)" stroke-width="1"></line>
+        <line x1="0" y1="${topPad}" x2="${w}" y2="${topPad}" stroke="var(--line-soft)" stroke-width="1" stroke-dasharray="3 3"></line>
+        <path d="${areaDown}" fill="var(--down-soft)" opacity="0.85"></path>
+        <path d="${lineDown}" fill="none" stroke="var(--down)" stroke-width="1.6" stroke-linejoin="round"></path>
+        <path d="${lineUp}" fill="none" stroke="var(--up)" stroke-width="1.3" stroke-linejoin="round"></path>
+        ${hoverGuide}
+      </svg>`;
+  }
+
+  function renderScheme2() {
+    const t = TRAFFIC_STATES[state.traffic];
+    const st = statusInfo();
+    const isEmptyRoutes = state.status === "empty-routes";
+
+    // Subtle geometric ring progress representing session activity (100% native path primitives)
+    const ringCircumference = 2 * Math.PI * 78; // ~490
+    const arcFraction = state.traffic === "idle" ? 0.22 : state.traffic === "low" ? 0.56 : 0.88;
+    const dashOffset = (ringCircumference * (1 - arcFraction)).toFixed(1);
+    const dialSubText = st.isError ? "网关无响应" : st.isDisconnecting ? "正在断开" : t.shortState;
+
+    let tipHtml = "";
+    if (state.sparkHover !== null) {
+      const s = SPARK_SERIES[state.traffic][state.sparkHover];
+      const ago = 59 - state.sparkHover;
+      const timeTxt = ago === 0 ? "现在" : `${ago} 秒前`;
+      const leftPct = Math.min(72, Math.max(4, (state.sparkHover / 59) * 100 - 16));
+      tipHtml = `<div class="s2-spark-tip tnum" style="left:${leftPct.toFixed(1)}%">${timeTxt} · 下 ${formatRate(s.down)} / 上 ${formatRate(s.up)}</div>`;
+    }
+
+    return `
+      <div class="s2-wrap">
+        <div class="s2-pillar">
+          <div class="s2-identity">
+            <div class="s2-status-line ${st.pillClass}">
+              <i class="dot ${st.dotClass}" aria-hidden="true"></i>
+              <span>${st.text}</span>
+            </div>
+            <h1 title="${NETWORK.profile}">${NETWORK.profile}</h1>
+            <div class="s2-gateway mono" title="${NETWORK.gateway}">${NETWORK.gateway}</div>
+          </div>
+
+          <div class="s2-chrono">
+            <div class="s2-dial">
+              <svg viewBox="0 0 176 176" aria-hidden="true">
+                <circle cx="88" cy="88" r="83" fill="none" stroke="var(--surface-blue-line)" stroke-width="2" stroke-dasharray="1.5 7.2" opacity="0.85"></circle>
+                <circle cx="88" cy="88" r="76" fill="none" stroke="var(--surface-blue-line)" stroke-width="4"></circle>
+                <circle cx="88" cy="88" r="76" fill="none"
+                  stroke="${st.isError ? "var(--danger)" : "var(--accent-fill)"}"
+                  stroke-width="4" stroke-linecap="round"
+                  stroke-dasharray="${(2 * Math.PI * 76).toFixed(1)}"
+                  stroke-dashoffset="${((2 * Math.PI * 76) * (1 - arcFraction)).toFixed(1)}"
+                  transform="rotate(-90 88 88)"></circle>
+              </svg>
+              <span class="s2-dial-label">连接时长</span>
+              <span class="s2-dial-time tnum">${t.duration}</span>
+              <span class="s2-dial-state ${st.isError ? "err" : (t.sparkIdle ? "muted" : "")}">${dialSubText}</span>
+            </div>
+          </div>
+
+          <div class="s2-actions">
+            <button type="button" class="btn-plain btn-danger-outline s2-disconnect" data-action="disconnect" ${st.isDisconnecting ? "disabled" : ""}>
+              ${st.isDisconnecting ? '<span class="spin" aria-hidden="true"></span><span>正在断开…</span>' : "断开连接"}
+            </button>
+            <div class="s2-action-hint">${NETWORK.mode} · ${NETWORK.iface}</div>
+          </div>
+        </div>
+
+        <div class="s2-inspector">
+          <header class="s2-inspector-bar">
+            <span class="s2-inspector-title">本次会话详情</span>
+            <span class="s2-inspector-tag">${NETWORK.mode}</span>
+          </header>
+
+          <div class="s2-inspector-body">
+            ${renderAlertBanner()}
+
+            <section class="s2-group" aria-label="本次连接流量">
+              <div class="s2-group-head">
+                <h2>本次流量</h2>
+                <span class="s2-group-sub">总量 / 当前速率</span>
+              </div>
+              <div class="s2-traffic-list">
+                <div class="s2-traffic-item">
+                  <span class="s2-t-label"><i class="swatch down" aria-hidden="true"></i>本次下载</span>
+                  <span class="s2-t-total tnum">${t.downTotal}</span>
+                  <span class="s2-t-rate tnum">${t.downRate}</span>
+                </div>
+                <div class="s2-traffic-item">
+                  <span class="s2-t-label"><i class="swatch up" aria-hidden="true"></i>本次上传</span>
+                  <span class="s2-t-total tnum">${t.upTotal}</span>
+                  <span class="s2-t-rate tnum">${t.upRate}</span>
+                </div>
+              </div>
+              <div class="s2-spark-section">
+                <div class="s2-spark-meta">
+                  <span>近 60 秒速率脉搏${t.sparkIdle ? "（待机基线）" : ""}</span>
+                  <span class="tnum">刻度上限 ${t.sparkMaxLabel}</span>
+                </div>
+                <div class="s2-spark-box" id="s2-spark-box">
+                  ${buildSparklineSvg(state.traffic)}
+                  ${tipHtml}
+                </div>
+              </div>
+            </section>
+
+            <section class="s2-group" aria-label="网络参数与分流网段">
+              <div class="s2-group-head">
+                <h2>网络通道</h2>
+                <span class="s2-group-sub">本机分配参数</span>
+              </div>
+              <div class="s2-kv-row">
+                <span class="s2-kv-k">虚拟 IP</span>
+                <span class="s2-kv-v">
+                  <span class="mono">${NETWORK.ip}</span>
+                  <button type="button" class="btn-quiet link" data-action="copy-ip">${state.copied ? "已复制" : "复制"}</button>
+                </span>
+              </div>
+              <div class="s2-kv-row">
+                <span class="s2-kv-k">网络接口</span>
+                <span class="s2-kv-v"><span class="mono">${NETWORK.iface}</span></span>
+              </div>
+              <div class="s2-kv-row">
+                <span class="s2-kv-k">分流网段</span>
+                <span class="s2-kv-v">
+                  <span>${routeSummaryText()}</span>
+                  ${isEmptyRoutes ? "" : `
+                    <button type="button" class="btn-quiet link" data-action="toggle-routes" aria-expanded="${state.routesOpen}">
+                      ${state.routesOpen ? "收起" : "查看"}
+                    </button>`}
+                </span>
+              </div>
+              ${(state.routesOpen || isEmptyRoutes) ? `<div class="s2-routes-drawer">${renderRouteList()}</div>` : ""}
+            </section>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ================= SCHEME 3: 通道清单 ================= */
+  function renderScheme3() {
+    const t = TRAFFIC_STATES[state.traffic];
+    const st = statusInfo();
+    const isEmptyRoutes = state.status === "empty-routes";
+
+    return `
+      <div class="s3-wrap">
+        <header class="s3-topbar">
+          ${state.sidebar === "collapsed" ? `<span class="s3-top-caption">ZVPN · ${NETWORK.mode}</span>` : ""}
+          <span class="s3-top-caption mono">${NETWORK.iface}</span>
+        </header>
+
+        <div class="s3-body">
+          <section class="s3-banner ${st.isError ? "is-error" : ""}" aria-label="连接状态摘要">
+            <div class="s3-banner-left">
+              <div class="s3-banner-title-row">
+                <h1>${NETWORK.profile}</h1>
+                <span class="s3-banner-badge">
+                  <i aria-hidden="true"></i>
+                  <span>${st.text}</span>
+                </span>
+              </div>
+              <div class="s3-banner-sub">
+                <span class="mono">${NETWORK.gateway}</span>
+                <span aria-hidden="true">·</span>
+                <span>${st.isError ? "网关响应超时" : t.statusNote}</span>
+              </div>
+            </div>
+
+            <div class="s3-banner-right">
+              <div class="s3-banner-clock">
+                <div class="s3-banner-clock-label">连接时长</div>
+                <div class="s3-banner-clock-val tnum">${t.duration}</div>
+              </div>
+              <button type="button" class="s3-banner-btn" data-action="disconnect" ${st.isDisconnecting ? "disabled" : ""}>
+                ${st.isDisconnecting ? '<span class="spin" aria-hidden="true"></span><span>正在断开…</span>' : "断开连接"}
+              </button>
+            </div>
+          </section>
+
+          ${renderAlertBanner()}
+
+          <section class="s3-section" aria-label="本次流量与速率">
+            <div class="s3-section-head">
+              <h2>本次连接流量</h2>
+              <span class="s3-section-meta">对数速率标尺 · 仅统计本次连接</span>
+            </div>
+            <div class="s3-card">
+              <div class="s3-traffic-grid">
+                <div class="s3-traffic-col">
+                  <div class="s3-t-top">
+                    <span class="s3-t-name"><i class="swatch down" aria-hidden="true"></i>本次下载</span>
+                    <span class="s3-t-rate-pill tnum ${t.downRateBps === 0 ? "idle" : ""}">当前 ${t.downRate}</span>
+                  </div>
+                  <div class="s3-t-amount tnum">${t.downTotal}</div>
+                  <div class="s3-gauge">
+                    <div class="s3-gauge-track">
+                      <span class="s3-gauge-notch" style="left:33.3%" aria-hidden="true"></span>
+                      <span class="s3-gauge-notch" style="left:66.6%" aria-hidden="true"></span>
+                      <div class="s3-gauge-fill down" style="width:${t.gaugeDownPct}%"></div>
+                    </div>
+                    <div class="s3-gauge-ticks tnum">
+                      <span>0</span><span>10 KB/s</span><span>1 MB/s</span><span>10 MB/s</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="s3-traffic-divider" aria-hidden="true"></div>
+
+                <div class="s3-traffic-col">
+                  <div class="s3-t-top">
+                    <span class="s3-t-name"><i class="swatch up" aria-hidden="true"></i>本次上传</span>
+                    <span class="s3-t-rate-pill tnum ${t.upRateBps === 0 ? "idle" : ""}">当前 ${t.upRate}</span>
+                  </div>
+                  <div class="s3-t-amount tnum">${t.upTotal}</div>
+                  <div class="s3-gauge">
+                    <div class="s3-gauge-track">
+                      <span class="s3-gauge-notch" style="left:33.3%" aria-hidden="true"></span>
+                      <span class="s3-gauge-notch" style="left:66.6%" aria-hidden="true"></span>
+                      <div class="s3-gauge-fill up" style="width:${t.gaugeUpPct}%"></div>
+                    </div>
+                    <div class="s3-gauge-ticks tnum">
+                      <span>0</span><span>10 KB/s</span><span>1 MB/s</span><span>10 MB/s</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="s3-section" aria-label="网络与分流路由">
+            <div class="s3-section-head">
+              <h2>网络与路由</h2>
+              <span class="s3-section-meta">${NETWORK.mode}</span>
+            </div>
+            <div class="s3-card">
+              <div class="s3-row">
+                <span class="s3-row-k">虚拟 IP</span>
+                <span class="s3-row-v mono">${NETWORK.ip}</span>
+                <button type="button" class="btn-quiet link" data-action="copy-ip">${state.copied ? "已复制" : "复制"}</button>
+              </div>
+              <div class="s3-row">
+                <span class="s3-row-k">网络接口</span>
+                <span class="s3-row-v mono">${NETWORK.iface}</span>
+                <span class="s3-row-aux">${NETWORK.mode}</span>
+              </div>
+              <div class="s3-row">
+                <span class="s3-row-k">分流网段</span>
+                <span class="s3-row-v">${routeSummaryText()}</span>
+                ${isEmptyRoutes ? `<span class="s3-row-aux">无条目</span>` : `
+                  <button type="button" class="btn-quiet link" data-action="toggle-routes" aria-expanded="${state.routesOpen}">
+                    <span>${state.routesOpen ? "收起列表" : "展开列表"}</span>
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${state.routesOpen ? 180 : 0}deg)" aria-hidden="true">
+                      <path d="M4 6.5 8 10.5l4-4"></path>
+                    </svg>
+                  </button>`}
+              </div>
+              ${(state.routesOpen || isEmptyRoutes) ? `<div class="s3-routes-panel">${renderRouteList()}</div>` : ""}
+            </div>
+          </section>
+        </div>
+      </div>`;
+  }
+
+  function syncToolbar() {
+    const syncGroup = (id, val) => {
+      const grp = document.getElementById(id);
+      if (!grp) return;
+      grp.querySelectorAll("button").forEach(btn => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.val === val));
+      });
+    };
+    syncGroup("ctrl-scheme", state.scheme);
+    syncGroup("ctrl-theme", state.theme);
+    syncGroup("ctrl-traffic", state.traffic);
+    syncGroup("ctrl-sidebar", state.sidebar);
+    syncGroup("ctrl-size", state.size);
+    syncGroup("ctrl-status", state.status);
+  }
+
+  function bindSparkline() {
+    const box = document.getElementById("s2-spark-box");
+    if (!box) return;
+    box.addEventListener("pointermove", e => {
+      const rect = box.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const idx = Math.round(ratio * 59);
+      if (idx !== state.sparkHover) {
+        state.sparkHover = idx;
+        renderMainOnly();
+      }
+    });
+    box.addEventListener("pointerleave", () => {
+      if (state.sparkHover !== null) {
+        state.sparkHover = null;
+        renderMainOnly();
+      }
+    });
+  }
+
+  function renderMainOnly() {
+    if (state.scheme === "1") elMain.innerHTML = renderScheme1();
+    else if (state.scheme === "2") elMain.innerHTML = renderScheme2();
+    else elMain.innerHTML = renderScheme3();
+    bindSparkline();
+  }
+
+  function render() {
+    document.documentElement.dataset.theme = state.theme;
+    elWindow.classList.toggle("sidebar-collapsed", state.sidebar === "collapsed");
+    elWindow.classList.toggle("narrow", state.size === "narrow");
+
+    const expanded = state.sidebar === "expanded";
+    elSidebarToggle.setAttribute("aria-expanded", String(expanded));
+    elSidebarToggle.setAttribute("aria-label", expanded ? "折叠侧栏" : "展开侧栏");
+    elSidebarToggle.setAttribute("title", expanded ? "折叠侧栏" : "展开侧栏");
+
+    syncToolbar();
+    renderSidebar();
+    renderMainOnly();
+
+    const meta = SCHEME_META[state.scheme];
+    elCaption.innerHTML = `
+      <div class="caption-main"><strong>${meta.name}</strong>：${meta.focus}</div>
+      <div class="caption-chart">${meta.chart}</div>
+    `;
+  }
+
+  // Event delegation for toolbar
+  function wireSegment(id, key) {
+    document.getElementById(id).addEventListener("click", e => {
+      const btn = e.target.closest("button[data-val]");
+      if (!btn) return;
+      state[key] = btn.dataset.val;
+      if (key === "scheme" || key === "traffic") state.sparkHover = null;
+      if (key === "status" && disconnectTimer) {
+        clearTimeout(disconnectTimer);
+        disconnectTimer = null;
+      }
+      render();
+    });
+  }
+
+  wireSegment("ctrl-scheme", "scheme");
+  wireSegment("ctrl-theme", "theme");
+  wireSegment("ctrl-traffic", "traffic");
+  wireSegment("ctrl-sidebar", "sidebar");
+  wireSegment("ctrl-size", "size");
+  wireSegment("ctrl-status", "status");
+
+  elSidebarToggle.addEventListener("click", () => {
+    state.sidebar = state.sidebar === "collapsed" ? "expanded" : "collapsed";
+    render();
+  });
+
+  // Event delegation inside main window
+  elMain.addEventListener("click", e => {
+    const target = e.target.closest("[data-action]");
+    if (!target) return;
+    const action = target.dataset.action;
+
+    if (action === "toggle-routes") {
+      state.routesOpen = !state.routesOpen;
+      render();
+    } else if (action === "copy-ip") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(NETWORK.ip).catch(() => {});
+      }
+      state.copied = true;
+      render();
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        state.copied = false;
+        render();
+      }, 1400);
+    } else if (action === "disconnect") {
+      if (state.status === "disconnecting") return;
+      state.status = "disconnecting";
+      render();
+      clearTimeout(disconnectTimer);
+      disconnectTimer = setTimeout(() => {
+        state.status = "connected";
+        render();
+      }, 2200);
+    } else if (action === "restore-connected") {
+      clearTimeout(disconnectTimer);
+      disconnectTimer = null;
+      state.status = "connected";
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

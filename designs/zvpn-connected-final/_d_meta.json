@@ -1,0 +1,18 @@
+{
+  "type": "design",
+  "designSystems": [],
+  "primaryDesignSystem": null,
+  "assets": {
+    "已连接画面合成版": {
+      "versions": [
+        {
+          "path": "index.html",
+          "createdAt": "2026-12-31T04:43:26.715Z",
+          "status": "needs-review"
+        }
+      ]
+    }
+  },
+  "createdAt": "2026-12-31T04:43:26.715Z",
+  "updatedAt": "2026-12-31T04:43:26.715Z"
+}

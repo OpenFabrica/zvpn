@@ -1,0 +1,18 @@
+{
+  "type": "design",
+  "designSystems": [],
+  "primaryDesignSystem": null,
+  "assets": {
+    "已连接画面三个风格": {
+      "versions": [
+        {
+          "path": "index.html",
+          "createdAt": "2026-12-31T04:10:51.290Z",
+          "status": "needs-review"
+        }
+      ]
+    }
+  },
+  "createdAt": "2026-12-31T04:10:51.290Z",
+  "updatedAt": "2026-12-31T04:10:51.290Z"
+}

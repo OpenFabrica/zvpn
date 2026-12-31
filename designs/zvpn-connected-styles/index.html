@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZVPN 已连接画面：三个风格</title>
+<style>
+:root{
+  --desk:#cfd5de;--bg:#ffffff;--panel:#f1f4f8;--side:#e9edf2;--hover:#e3e8ef;--press:#d6dde7;--line:#dbe1e9;--strong:#b9c3d0;
+  --text:#141a24;--muted:#5b6472;--accent:#1a54cc;--fill:#1f5fe0;--tint:#dde8fd;--down:#1f5fe0;--up:#12999a;--quiet:#c6d0dd;
+  --drench:#1c55cf;--drench-side:#184ab6;--drench-line:rgba(255,255,255,.28);--drench-soft:#dbe6ff;--drench-tick:#a9c4ff;
+  --shadow:0 0 0 .5px rgba(10,20,40,.24),0 22px 60px rgba(10,20,40,.26);
+}
+[data-theme="dark"]{
+  --desk:#0b0d10;--bg:#1a1d23;--panel:#22262d;--side:#1f2329;--hover:#303641;--press:#3a414d;--line:#343b46;--strong:#4f5968;
+  --text:#eceff4;--muted:#a3acb9;--accent:#8db4ff;--fill:#2f6be6;--tint:#263a5e;--down:#4c86f5;--up:#22a69a;--quiet:#434d5b;
+  --drench:#15398c;--drench-side:#112f75;--drench-line:rgba(255,255,255,.22);--drench-soft:#cddcff;--drench-tick:#7fa6f5;
+  --shadow:0 0 0 .5px rgba(255,255,255,.2),0 22px 60px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--desk);color:var(--text);font:13px/1.5 -apple-system,"SF Pro Text","PingFang SC","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px 16px 100px}
+button,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0}
+h1,h2,p,ul,dl,dd{margin:0;padding:0;list-style:none}
+svg{display:block;flex:none}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.window{position:relative;display:flex;width:820px;height:580px;border-radius:11px;overflow:hidden;background:var(--bg);box-shadow:var(--shadow)}
+.window.small{width:710px;height:520px}
+.lights{position:absolute;left:20px;top:20px;z-index:3;display:flex;gap:8px}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.toggle{position:absolute;left:88px;top:12px;z-index:3;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
+.toggle:hover{background:var(--press)}
+.sidebar{width:0;flex:none;overflow:hidden;background:var(--side);transition:width .18s ease-out}
+.sidebar ul{width:203px;padding:54px 10px 0;display:grid;gap:2px}
+.sidebar li{height:34px;padding:0 10px;border-radius:7px;display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
+.sidebar li.on{background:var(--tint);color:var(--accent);font-weight:600}
+.open .sidebar{width:204px;border-right:1px solid var(--line)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.header{display:flex;align-items:center;gap:12px;height:72px;flex:none;padding:4px 28px 0 128px;transition:padding .18s ease-out}
+.open .header{padding-left:28px}
+.header div{flex:1;min-width:0}
+.header h1{font-size:17px;line-height:1.35;font-weight:700}
+.header p{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cut{height:34px;padding:0 18px;border-radius:7px;border:1px solid var(--strong);font-weight:600;white-space:nowrap}
+.cut:hover{background:var(--hover)}
+.muted{color:var(--muted)}
+.small-text{font-size:12px}
+
+.path{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 28px 40px}
+.map{flex:1;min-height:0;display:flex;align-items:center}
+.node{position:relative;width:112px;height:64px;flex:none;display:grid;justify-items:center}
+.node div{position:absolute;top:74px;left:-10px;right:-10px;display:grid;gap:2px;text-align:center;white-space:nowrap}
+.open.small .node{width:80px}
+.node .badge{width:64px;height:64px;border-radius:17px;display:grid;place-items:center;border:1.5px solid var(--strong);color:var(--text)}
+.node .badge.gate{background:var(--fill);border-color:var(--fill);color:#fff}
+.node b{font-size:14px}
+.lanes{flex:1;min-width:0;display:grid;gap:9px;align-self:center}
+.lane-text{white-space:nowrap;display:grid;justify-items:center;line-height:1.35}
+.lane-text b{font-size:23px;font-weight:650;letter-spacing:-.01em}
+.lanes svg{width:100%;height:22px}
+.flow{stroke-dasharray:3 13;animation:flow linear infinite}
+@keyframes flow{to{stroke-dashoffset:-160}}
+.fan{width:58px;height:288px}
+.open .fan,.small .fan{width:36px}
+.networks{width:124px;flex:none;height:288px;display:grid;grid-template-rows:repeat(8,36px);align-items:center}
+.networks li{padding-left:9px;white-space:nowrap}
+.drench{background:var(--drench);color:#fff}
+.drench .toggle{color:#fff}.drench .toggle:hover{background:rgba(255,255,255,.16)}
+.drench .sidebar{background:var(--drench-side);border-color:transparent}
+.drench .sidebar li{color:var(--drench-soft)}.drench .sidebar li.on{background:rgba(255,255,255,.16);color:#fff}
+.drench .header p,.drench .soft{color:var(--drench-soft)}
+.drench .cut{border:0;background:#fff;color:#1a4fc0}.drench .cut:hover{background:#e6eeff}
+.time{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 28px 22px}
+.time .face{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.time .digits{font-size:124px;line-height:1;font-weight:250;letter-spacing:-.045em;margin-left:-6px;font-family:-apple-system,"SF Pro Display",sans-serif}
+.open .time .digits,.small .time .digits{font-size:100px}
+.open.small .time .digits{font-size:82px}
+.time .said{font-size:19px;line-height:1.5;text-wrap:balance}
+.time .said b{font-weight:650}
+.strip{width:100%;height:54px}
+.time dl{display:flex;gap:32px;padding-top:14px;font-size:12px;align-items:flex-start}
+.time dt{color:var(--drench-soft)}
+.time .link{text-decoration:underline;text-underline-offset:3px;margin-left:8px}
+.time .routes{padding-top:8px;font-size:12px;color:var(--drench-soft)}
+
+.sheet{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 248px}
+.sheet-left{padding:18px 28px 24px;display:flex;flex-direction:column;min-width:0}
+.sheet-left .since{font-size:40px;line-height:1.15;font-weight:700;letter-spacing:-.025em}
+.flows{margin-top:20px;display:grid}
+.flows section{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
+.flows b{display:block;font-size:19px;line-height:1.35;font-weight:650;white-space:nowrap}
+.flows .rate{font-size:12px;white-space:nowrap}
+.flows svg{width:100%;height:112px}
+.small .flows svg{height:84px}
+.key{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.key i{width:9px;height:9px;border-radius:2px}
+.open.small .flows footer span:nth-child(2){display:none}
+.flows footer span{white-space:nowrap}
+.flows footer{display:flex;justify-content:space-between;padding-left:104px;font-size:11px;color:var(--muted)}
+.sheet-right{background:var(--panel);border-left:1px solid var(--line);padding:18px 20px;overflow:auto;margin-top:0}
+.sheet-right h2{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 6px}
+.sheet-right dl{display:grid;gap:5px;margin-bottom:20px}
+.sheet-right dl div{display:flex;justify-content:space-between;gap:10px}
+.sheet-right dt{color:var(--muted)}
+.sheet-right li{height:28px;display:flex;align-items:center;border-top:1px solid var(--line)}
+.sheet-right li:last-child{color:var(--muted)}
+
+.review{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;max-width:calc(100vw - 20px);padding:9px 14px;border-radius:11px;background:var(--bg);box-shadow:var(--shadow);font-size:12px}
+.review div{display:flex;padding:2px;border-radius:8px;background:var(--hover)}
+.review button{height:24px;padding:0 10px;border-radius:6px;color:var(--muted);white-space:nowrap}
+.review button[aria-pressed="true"]{background:var(--fill);color:#fff;font-weight:600}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}.sidebar,.header{transition:none}}
+</style>
+</head>
+<body>
+<div id="window"></div>
+<div class="review" id="review" aria-label="审稿控制"></div>
+<script>
+const ROUTES = ["10.20.0.0/16","10.30.0.0/16","10.48.12.0/24","172.18.0.0/16","172.20.4.0/22","192.168.60.0/24","192.168.72.0/24"];
+const TRAFFIC = {
+  idle: { down: 3430, up: 7936, seconds: 116, sample: t => t % 47 === 6 ? { down: 900, up: 2100 } : { down: 0, up: 0 } },
+  light: { down: 5054136, up: 1153434, seconds: 2530, sample: () => ({ down: 12288 * (.3 + 1.4 * Math.random()), up: 3072 * (.3 + 1.4 * Math.random()) }) },
+  heavy: { down: 1352914698, up: 192937984, seconds: 11565, sample: () => ({ down: 5872025 * (.75 + .4 * Math.random()), up: 143360 * (.6 + .8 * Math.random()) }) },
+};
+const OPTIONS = {
+  style: [["path","A 通路"],["time","B 时长"],["sheet","C 清单"]],
+  traffic: [["idle","空闲"],["light","少量"],["heavy","大量"]],
+  theme: [["light","浅色"],["dark","深色"]],
+  sidebar: [["closed","侧栏折叠"],["open","侧栏展开"]],
+  size: [["normal","820×580"],["small","710×520"]],
+};
+const chosen = Object.fromEntries(Object.entries(OPTIONS).map(([k, v]) => [k, new URLSearchParams(location.search).get(k) || v[0][0]]));
+let live, routesOpen = false;
+
+function loadTraffic() {
+  const source = TRAFFIC[chosen.traffic];
+  live = { ...source, samples: Array.from({ length: 60 }, (_, t) => source.sample(t)) };
+  if (chosen.traffic === "idle") live.samples[59] = { down: 0, up: 0 };
+}
+function amount(bytes) {
+  const units = ["B","KB","MB","GB"]; let i = 0;
+  while (bytes >= 1024 && i < 3) { bytes /= 1024; i++; }
+  return `${i === 0 ? Math.round(bytes) : bytes.toFixed(bytes >= 100 ? 0 : bytes >= 10 ? 1 : 2)} ${units[i]}`;
+}
+const rate = bytes => `${amount(bytes)}/s`;
+const clock = s => [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+const level = bytes => bytes <= 0 ? 0 : Math.min(1, Math.max(.08, Math.log10(bytes / 100) / 5));
+const now = () => live.samples[59];
+
+function ticks(key, color, height, idleColor) {
+  return `<svg viewBox="0 0 600 ${height}" preserveAspectRatio="none" role="img" aria-label="近 1 分钟${key === "down" ? "下载" : "上传"}速率，对数刻度">${live.samples.map((s, i) => {
+    const tall = level(s[key]) * (height - 3);
+    return tall ? `<rect x="${i * 10 + 2}" width="6" y="${height - tall}" height="${tall}" fill="${color}"></rect>` : `<rect x="${i * 10 + 2}" width="6" y="${height - 2}" height="2" fill="${idleColor}"></rect>`;
+  }).join("")}</svg>`;
+}
+
+const LAPTOP = `<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="5.5" y="7" width="19" height="12.5" rx="1.8"></rect><path d="M2.5 23.5h25"></path></svg>`;
+const SHIELD = `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M16 4l10 3.6v7.6c0 6.2-4.200 10.4-10 12.800-5.800-2.400-10-6.600-10-12.800V7.600z"></path><path d="M11.500 15.800l3.200 3.200 5.800-6"></path></svg>`;
+const PANEL = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.700" y="2.700" width="12.600" height="10.600" rx="2"></rect><path d="M6 3v10"></path></svg>`;
+
+function lane(key, color, leftward) {
+  const speed = now()[key];
+  const from = leftward ? "100%" : "0%", to = leftward ? "0%" : "100%";
+  const flow = speed > 0 ? `<line class="flow" style="animation-duration:${(7 - level(speed) * 5.6).toFixed(1)}s" x1="${from}" x2="${to}" y1="11" y2="11" stroke="#fff" stroke-width="3" stroke-linecap="round"></line>` : "";
+  return `<svg aria-hidden="true"><line x1="6" x2="100%" y1="11" y2="11" stroke="${speed > 0 ? color : "var(--quiet)"}" stroke-width="${speed > 0 ? 6 + level(speed) * 8 : 4}"></line>${flow}</svg>`;
+}
+const said = bytes => bytes > 0 ? rate(bytes) : "此刻空闲";
+
+const STYLES = {
+  path: () => `<div class="path"><div class="map">
+      <div class="node"><span class="badge">${LAPTOP}</span><div><b>这台 Mac</b><span class="small-text">10.253.247.221</span><span class="small-text muted">utun8</span></div></div>
+      <div class="lanes"><div class="lane-text"><span class="small-text muted">本次下载</span><b>${amount(live.down)}</b><span class="small-text muted">${said(now().down)}</span></div>${lane("down", "var(--down)", true)}${lane("up", "var(--up)", false)}<div class="lane-text"><span class="small-text muted">本次上传</span><b>${amount(live.up)}</b><span class="small-text muted">${said(now().up)}</span></div></div>
+      <div class="node"><span class="badge gate">${SHIELD}</span><div><b>研发中心</b><span class="small-text muted">TLS 隧道</span></div></div>
+      <svg class="fan" viewBox="0 0 58 288" preserveAspectRatio="none" fill="none" aria-hidden="true">${ROUTES.map((_, i) => `<path d="M0 144C30 144 24 ${18 + i * 36} 58 ${18 + i * 36}" stroke="var(--down)" stroke-width="1.500" vector-effect="non-scaling-stroke"></path>`).join("")}<path d="M0 144C30 144 24 270 58 270" stroke="var(--strong)" stroke-width="1.500" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></path></svg>
+      <ul class="networks" aria-label="分流网段">${ROUTES.map(r => `<li>${r}</li>`).join("")}<li class="muted">跳过 2 条</li></ul>
+    </div></div>`,
+  time: () => {
+    const speed = now(), quiet = !speed.down && !speed.up;
+    return `<div class="time"><div class="face"><div class="digits">${clock(live.seconds)}</div><p class="said">本次下载 <b>${amount(live.down)}</b>，上传 <b>${amount(live.up)}</b><br><span class="soft">${quiet ? "此刻没有流量，隧道保持连接" : `此刻下载 ${rate(speed.down)}，上传 ${rate(speed.up)}`}</span></p></div>
+      <p class="small-text soft" style="padding-bottom:8px">近 1 分钟下载，对数刻度</p><div class="strip">${ticks("down", "#fff", 54, "var(--drench-line)").replace("<svg", '<svg width="100%" height="54"')}</div>
+      <dl><div><dt>虚拟 IP</dt><dd>10.253.247.221</dd></div><div><dt>网络接口</dt><dd>utun8</dd></div><div><dt>分流网段</dt><dd>7 条，跳过 2 条<button class="link" data-routes aria-expanded="${routesOpen}">${routesOpen ? "收起" : "查看"}</button></dd></div></dl>
+      ${routesOpen ? `<p class="routes">${ROUTES.join("&emsp;")}</p>` : ""}</div>`;
+  },
+  sheet: () => `<div class="sheet"><div class="sheet-left"><span class="muted">连接时长</span><div class="since">${clock(live.seconds)}</div>
+      <div class="flows">${[["down","下载","var(--down)"],["up","上传","var(--up)"]].map(([key, label, color]) => `<section><div><span class="key"><i style="background:${color}"></i>本次${label}</span><b>${amount(live[key])}</b><span class="rate muted">${said(now()[key])}</span></div>${ticks(key, color, 112, "var(--quiet)")}</section>`).join("")}<footer><span>60 秒前</span><span>对数刻度</span><span>现在</span></footer></div></div>
+      <aside class="sheet-right"><h2>连接</h2><dl><div><dt>网关</dt><dd>vpn.example.org</dd></div><div><dt>端口</dt><dd>443</dd></div><div><dt>虚拟 IP</dt><dd>10.253.247.221</dd></div><div><dt>接口</dt><dd>utun8</dd></div></dl><h2>分流网段（7）</h2><ul>${ROUTES.map(r => `<li>${r}</li>`).join("")}<li>跳过 2 条</li></ul></aside></div>`,
+};
+
+function render() {
+  document.documentElement.dataset.theme = chosen.theme;
+  const isOpen = chosen.sidebar === "open";
+  document.getElementById("window").innerHTML = `<div class="window ${chosen.style === "time" ? "drench" : ""} ${isOpen ? "open" : ""} ${chosen.size === "small" ? "small" : ""}" data-screen-label="${chosen.style}">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><button class="toggle" data-toggle aria-label="${isOpen ? "收起侧栏" : "展开侧栏"}">${PANEL}</button>
+    <nav class="sidebar" ${isOpen ? "" : "inert"}><ul><li>办公网络</li><li class="on">研发中心</li><li>示例内网</li></ul></nav>
+    <main class="main"><header class="header"><div><h1>研发中心</h1><p>已连接${chosen.style === "path" ? " " + clock(live.seconds) : ""} · vpn.example.org:443</p></div><button class="cut">断开连接</button></header>${STYLES[chosen.style]()}</main></div>`;
+}
+function renderReview() {
+  document.getElementById("review").innerHTML = Object.entries(OPTIONS).map(([group, items]) => `<div role="group">${items.map(([value, label]) => `<button data-group="${group}" data-value="${value}" aria-pressed="${chosen[group] === value}">${label}</button>`).join("")}</div>`).join("");
+}
+document.addEventListener("click", e => {
+  const pick = e.target.closest("[data-group]");
+  if (pick) { chosen[pick.dataset.group] = pick.dataset.value; if (pick.dataset.group === "traffic") loadTraffic(); }
+  else if (e.target.closest("[data-toggle]")) chosen.sidebar = chosen.sidebar === "open" ? "closed" : "open";
+  else if (e.target.closest("[data-routes]")) routesOpen = !routesOpen;
+  else return;
+  render(); renderReview();
+});
+let beat = 60;
+setInterval(() => {
+  const sample = live.sample(beat++);
+  live.samples = [...live.samples.slice(1), sample];
+  live.down += sample.down; live.up += sample.up; live.seconds++;
+  render();
+}, 1000);
+loadTraffic(); render(); renderReview();
+</script>
+</body>
+</html>

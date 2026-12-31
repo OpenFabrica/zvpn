@@ -1,0 +1,11 @@
+.work/
+build/
+.DS_Store
+*.ini
+*.log
+*.pem
+*.key
+/zvpn
+/internal/network/helper_generated.go
+/internal/network/zvpn-net
+/docs/validation.private.md
