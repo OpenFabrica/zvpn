@@ -6,6 +6,7 @@ build/
 *.pem
 *.key
 /zvpn
-/internal/network/helper_generated.go
+/internal/network/helper_generated_darwin.go
 /internal/network/zvpn-net
 /docs/validation.private.md
+/resources/windows-amd64/

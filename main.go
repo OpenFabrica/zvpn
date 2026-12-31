@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -71,7 +72,9 @@ func main() {
 			a.message = "无法读取 ZVPN 偏好设置，请检查文件权限"
 		}
 		a.win = mygo.NewWindow(mygo.WindowOptions{Title: "ZVPN", Width: 820, Height: 580, MinWidth: 710, MinHeight: 520, TitleBarStyle: mygo.TitleBarHiddenInset, Content: ui.View(a.view)})
-		a.installMenu()
+		if runtime.GOOS == "darwin" {
+			a.installMenu()
+		}
 		a.installTray()
 		a.syncUpdateSettings()
 		updater.OnChange(a.syncUpdateSettings)
@@ -213,7 +216,7 @@ func (a *application) forget() {
 	}
 	key := a.request().Key()
 	if err := a.vault.Delete(key); err != nil && !errors.Is(err, mygo.ErrSecretNotFound) {
-		a.message = "未能删除钥匙串条目"
+		a.message = "未能从" + credentialStoreName + "删除密码"
 		return
 	}
 	delete(a.prefs.Saved, key)
@@ -238,7 +241,7 @@ func (a *application) connect() {
 		return
 	}
 	if !r.Proxy && !network.HasHelper() {
-		a.message = "系统分流需要打包的 ZVPN.app，请改用本地代理"
+		a.message = "系统分流需要安装版 ZVPN，请改用本地代理"
 		clear(r.Password)
 		return
 	}

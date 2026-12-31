@@ -179,7 +179,7 @@ func Run(ctx context.Context, r Request, vault Vault, stats *Stats, notify func(
 	if len(r.Password) == 0 {
 		password, err := vault.Get(r.Key())
 		if err != nil || len(password) == 0 {
-			return errors.New("无法读取钥匙串，请重新输入密码")
+			return errors.New("无法读取已保存的密码，请重新输入密码")
 		}
 		r.Password = password
 		defer clear(password)
@@ -214,7 +214,7 @@ func Run(ctx context.Context, r Request, vault Vault, stats *Stats, notify func(
 	notify(st)
 	if r.Remember && !r.UseStored {
 		if vault.Set(r.Key(), r.Password) != nil {
-			st.Warning = "密码未能写入钥匙串"
+			st.Warning = "密码未能保存到系统"
 		} else {
 			st.Saved = true
 		}
@@ -251,7 +251,7 @@ func serve(parent context.Context, s *vpn.Session, settings Settings, plan netwo
 	defer cancel()
 	var device packets
 	started := make(chan struct{})
-	// Keep both TLS channels alive during the macOS approval dialog.
+	// Keep both TLS channels alive during the system approval dialog.
 	done := make(chan error, 1)
 	go func() {
 		err := s.Run(ctx, func(p []byte) error {

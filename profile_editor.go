@@ -102,6 +102,6 @@ func (a *application) profileEditor(c *ui.Context, p colors) {
 		}
 	})
 	a.footer(c, p, "写入 "+filepath.Base(current.Path)+"，保存前自动备份", func() {
-		ui.PrimaryButton(c, "保存配置").Height(34).PaddingX(18).FontWeight(600).Disabled(!e.Changed()).OnClick(a.saveProfile).Tooltip("保存到原文件  ⌘S")
+		ui.PrimaryButton(c, "保存配置").Height(34).PaddingX(18).FontWeight(600).Disabled(!e.Changed()).OnClick(a.saveProfile).Tooltip("保存到原文件  " + commandKeyLabel + "S")
 	})
 }

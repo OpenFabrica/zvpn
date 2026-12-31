@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,10 +19,9 @@ import (
 )
 
 type Device struct {
-	Name   string
-	fd     int
-	vip    netip.Addr
-	routes []netip.Prefix
+	packetFilter
+	Name string
+	fd   int
 }
 
 // Set by the app build to the exact helper binary built with it.
@@ -115,7 +113,7 @@ func Open(ctx context.Context, plan Plan) (*Device, error) {
 		unix.Close(fd)
 		return nil, err
 	}
-	return &Device{name, fd, plan.VIP, plan.Routes}, nil
+	return &Device{packetFilter{plan.VIP, plan.Routes}, name, fd}, nil
 }
 
 func receiveFD(c *net.UnixConn) (int, error) {
@@ -163,37 +161,17 @@ func (d *Device) Receive(ctx context.Context) ([]byte, error) {
 		if n == 0 {
 			return nil, errors.New("utun closed")
 		}
-		if n < 24 || binary.BigEndian.Uint32(buf) != unix.AF_INET || !validIPv4(buf[4:n]) || netip.AddrFrom4([4]byte(buf[16:20])) != d.vip {
-			continue
-		}
-		dest := netip.AddrFrom4([4]byte(buf[20:24]))
-		if d.allowed(dest) {
+		if n >= 24 && binary.BigEndian.Uint32(buf) == unix.AF_INET && d.acceptsOutbound(buf[4:n]) {
 			return buf[4:n], nil
 		}
 	}
 	return nil, ctx.Err()
 }
 
-func (d *Device) allowed(ip netip.Addr) bool {
-	for _, p := range d.routes {
-		if p.Contains(ip) {
-			return true
-		}
-	}
-	return false
-}
-
-func validIPv4(p []byte) bool {
-	return len(p) >= 20 && p[0]>>4 == 4 && p[0]&15 >= 5 && int(p[0]&15)*4 <= len(p) && int(binary.BigEndian.Uint16(p[2:])) == len(p)
-}
-
 func (d *Device) Inject(p []byte) error {
-	if !validIPv4(p) || netip.AddrFrom4([4]byte(p[16:20])) != d.vip {
-		return errors.New("invalid tunnel packet")
-	}
-	// Do not inject traffic claiming to be from outside the split routes.
-	if !d.allowed(netip.AddrFrom4([4]byte(p[12:16]))) {
-		return nil
+	isAccepted, err := d.acceptsInbound(p)
+	if err != nil || !isAccepted {
+		return err
 	}
 	b := make([]byte, len(p)+4)
 	binary.BigEndian.PutUint32(b, unix.AF_INET)

@@ -4,7 +4,6 @@ package profile
 
 import (
 	"bufio"
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +11,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -26,6 +26,10 @@ type Profile struct {
 }
 
 func DefaultDir() (string, error) {
+	if runtime.GOOS == "windows" {
+		settings, err := os.UserConfigDir()
+		return filepath.Join(settings, "UniVPN", "config"), err
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
@@ -171,7 +175,11 @@ func readINI(path string, metadata bool) (ini, error) {
 func parseINI(data []byte, metadata bool) (ini, error) {
 	cfg := ini{}
 	section := ""
-	s := bufio.NewScanner(bytes.NewReader(data))
+	text, _, err := decodeText(data)
+	if err != nil {
+		text = string(data)
+	}
+	s := bufio.NewScanner(strings.NewReader(text))
 	for s.Scan() {
 		line := strings.TrimSpace(strings.TrimPrefix(s.Text(), "\ufeff"))
 		if line == "" || line[0] == ';' || line[0] == '#' {

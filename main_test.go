@@ -95,7 +95,7 @@ func TestWindow(t *testing.T) {
 	if a.advanced {
 		t.Fatal("escape failed")
 	}
-	click("将密码保存到钥匙串")
+	click("将密码保存到" + credentialStoreName)
 	if !a.remember {
 		t.Fatal("checkbox not selected")
 	}

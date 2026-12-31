@@ -4,10 +4,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
-
-	"golang.org/x/sys/unix"
 )
 
 const sample = "\ufeff[GLOBAL]\r\niConnectionType = 1\r\nDescription = 旧值\r\nGATEWAYaddress  =\told.example.org  \r\nGatewayPort=443\r\nTunnelMode = 2\r\n; custom value\r\nPrivate = abc==\r\n[Other]\r\nGatewayPort=7777"
@@ -53,7 +52,7 @@ func TestEditRoundTrip(t *testing.T) {
 	}
 	for p, m := range map[string]os.FileMode{path: 0640, matches[0]: 0600} {
 		info, err := os.Stat(p)
-		if err != nil || info.Mode().Perm() != m {
+		if err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != m {
 			t.Fatal("permissions changed", p, err)
 		}
 	}
@@ -114,11 +113,8 @@ func TestConflicts(t *testing.T) {
 		t.Fatal(err)
 	}
 	ed.Port = "8443"
-	lock, err := os.Open(path)
+	lock, err := openLocked(path)
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err = unix.Flock(int(lock.Fd()), unix.LOCK_EX); err != nil {
 		t.Fatal(err)
 	}
 	if ed.Save(dir) == nil {

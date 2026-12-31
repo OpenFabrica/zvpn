@@ -51,7 +51,7 @@ func (a *application) accessName() string {
 }
 
 func (a *application) connectedTopBar(c *ui.Context, p colors, metrics connectedMetrics, leadingInset float32) {
-	ui.Row(c).Height(52).Shrink(0).Padding(0, metrics.inset, 0, leadingInset).DragWindow().Children(func() {
+	ui.Row(c).Height(52).Shrink(0).Padding(0, max(metrics.inset, c.TitleBar().Right+8), 0, leadingInset).DragWindow().Children(func() {
 		if !a.isSidebarShown() {
 			ui.Text(c, "ZVPN · "+a.accessName()).FontSize(12).FontWeight(500).TextColor(p.muted)
 		}

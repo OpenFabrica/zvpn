@@ -71,7 +71,7 @@ func TestSidebarCollapse(t *testing.T) {
 	expectSidebar(false)
 	disconnect()
 	expectSidebar(true)
-	tt.Key(ui.Ctrl|ui.Cmd, ui.KeyS)
+	tt.Key(sidebarShortcutModifiers, sidebarShortcutKey)
 	expectSidebar(false)
 	connect()
 	disconnect()
@@ -96,9 +96,9 @@ func connectedApp(t *testing.T, routes, skipped int) *application {
 func TestConnectedWindow(t *testing.T) {
 	a := connectedApp(t, 7, 2)
 	a.form.Proxy = false
-	a.status.Warning = "密码未能写入钥匙串"
+	a.status.Warning = "密码未能保存到系统"
 	tt := ui.NewTester(a.view, 710, 520)
-	for _, text := range []string{"5.00 MB", "2.00 MB/s", "7.75 KB", "此刻空闲", "00:12:45", "10.253.247.221", "utun8", "10.0.0.0/16", "10.6.0.0/16", "跳过 2 条", "密码未能写入钥匙串"} {
+	for _, text := range []string{"5.00 MB", "2.00 MB/s", "7.75 KB", "此刻空闲", "00:12:45", "10.253.247.221", "utun8", "10.0.0.0/16", "10.6.0.0/16", "跳过 2 条", "密码未能保存到系统"} {
 		if !tt.HasText(text) {
 			t.Errorf("missing %q in %q", text, tt.Texts())
 		}
@@ -138,7 +138,7 @@ func TestConnectedLayoutSwitch(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if !tt.HasText("这台 Mac") || tt.HasText("网络与路由") {
+	if !tt.HasText(deviceName) || tt.HasText("网络与路由") {
 		t.Fatal("route map is not the default", tt.Texts())
 	}
 	click("清单")
@@ -147,7 +147,7 @@ func TestConnectedLayoutSwitch(t *testing.T) {
 			t.Errorf("missing %q in %q", text, tt.Texts())
 		}
 	}
-	if tt.HasText("这台 Mac") {
+	if tt.HasText(deviceName) {
 		t.Error("route map still shown")
 	}
 	click("展开列表")

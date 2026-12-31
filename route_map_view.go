@@ -58,7 +58,9 @@ func mapNode(c *ui.Context, p colors, metrics mapMetrics, icon string, isGateway
 		} else {
 			badge.Border(1.5, p.outline)
 		}
-		badge.Children(func() { sfsymbols.Symbol(c, icon).Size(28).Weight(sfsymbols.Regular).Color(color) })
+		badge.Children(func() {
+			sfsymbols.Symbol(c, icon).Size(28).Weight(sfsymbols.Regular).Color(color).Fallback(symbolFallbacks[icon])
+		})
 		ui.Column(c).Absolute().Left(-20).Right(-20).Top(nodeBadgeSize + 9).AlignItems(ui.Center).Gap(2).Children(details)
 	})
 }
@@ -66,7 +68,7 @@ func mapNode(c *ui.Context, p colors, metrics mapMetrics, icon string, isGateway
 func (a *application) localNode(c *ui.Context, p colors, metrics mapMetrics) {
 	st := a.status
 	mapNode(c, p, metrics, "laptopcomputer", false, func() {
-		ui.Text(c, "这台 Mac").FontSize(14).FontWeight(650)
+		ui.Text(c, deviceName).FontSize(14).FontWeight(650)
 		ui.Text(c, st.Address).FontSize(12).FontFeatures("tnum").SingleLine().Selectable()
 		if !a.form.Proxy {
 			ui.Text(c, st.Endpoint).FontSize(12).TextColor(p.muted)

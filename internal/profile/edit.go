@@ -11,8 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
-
-	"golang.org/x/sys/unix"
 )
 
 type Fields struct {
@@ -47,8 +45,9 @@ func Edit(path string) (*Editor, error) {
 }
 
 func editable(data []byte) (Fields, error) {
+	_, _, encodingErr := decodeText(data)
 	cfg, err := parseINI(data, false)
-	if err != nil || !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+	if err != nil || encodingErr != nil || bytes.IndexByte(data, 0) >= 0 {
 		return Fields{}, errors.New("配置文件格式异常，无法安全编辑")
 	}
 	m := cfg["global"]
@@ -124,7 +123,11 @@ func (e *Editor) patch(data []byte) ([]byte, error) {
 	}
 	names := []string{"Description", "GatewayAddress", "GatewayPort", "TunnelMode", "iroutecoverEnable", "igmalgorithmEnable"}
 	before, after := e.original.values(), next.values()
-	lines := strings.SplitAfter(string(data), "\n")
+	text, encoding, err := decodeText(data)
+	if err != nil {
+		return nil, err
+	}
+	lines := strings.SplitAfter(text, "\n")
 	global, found := false, false
 	insert := len(lines)
 	newline := "\n"
@@ -173,14 +176,21 @@ func (e *Editor) patch(data []byte) ([]byte, error) {
 		out.WriteString(k + " = " + after[j] + newline)
 	}
 	out.WriteString(strings.Join(lines[insert:], ""))
-	result := []byte(out.String())
+	result, err := encodeText(out.String(), encoding)
+	if err != nil {
+		return nil, errors.New("描述包含原配置编码不支持的字符")
+	}
 	if got, err := editable(result); err != nil || got != next || len(result) > maxSize {
 		return nil, errors.New("修改后的配置校验失败，原文件未变")
 	}
 	return result, nil
 }
 
-var ErrConflict = errors.New("配置已在其他地方修改。请取消编辑并刷新后重试。")
+var (
+	ErrConflict    = errors.New("配置已在其他地方修改。请取消编辑并刷新后重试。")
+	errNotWritable = errors.New("无法写入配置，请检查文件是否存在且可写")
+	errInUse       = errors.New("文件正在被其他程序使用，请稍后重试")
+)
 
 func (e *Editor) backupPath(dir string) string {
 	return filepath.Join(dir, fmt.Sprintf("%x.ini.bak", sha256.Sum256([]byte(e.path))))
@@ -198,17 +208,14 @@ func (e *Editor) Previous(dir string) (Fields, bool) {
 }
 
 func (e *Editor) Save(backupDir string) error {
-	file, err := os.OpenFile(e.path, os.O_RDWR|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+	file, err := openLocked(e.path)
 	if err != nil {
-		return errors.New("无法写入配置，请检查文件是否存在且可写")
+		return err
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0222 == 0 {
 		return errors.New("配置文件不可写")
-	}
-	if err = unix.Flock(int(file.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
-		return errors.New("文件正在被其他程序使用，请稍后重试")
 	}
 	current, err := source(e.path)
 	if err != nil || sha256.Sum256(current) != e.digest {

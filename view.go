@@ -11,7 +11,7 @@ import (
 )
 
 func symbol(c *ui.Context, name string, size float32, color ui.Color) {
-	sfsymbols.Symbol(c, name).Size(size).Weight(sfsymbols.Medium).Color(color)
+	sfsymbols.Symbol(c, name).Size(size).Weight(sfsymbols.Medium).Color(color).Fallback(symbolFallbacks[name])
 }
 
 type colors struct {
@@ -194,7 +194,7 @@ func (a *application) view(c *ui.Context) {
 	} else if a.advanced {
 		c.OnWindowShortcut(0, ui.KeyEscape, a.discardOptions)
 	}
-	c.OnWindowShortcut(ui.Ctrl|ui.Cmd, ui.KeyS, a.toggleSidebar)
+	c.OnWindowShortcut(sidebarShortcutModifiers, sidebarShortcutKey, a.toggleSidebar)
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
 		shownWidth := a.collapsibleSidebar(c, p)
 		ui.Column(c).Grow(1).MinWidth(0).Background(c.Theme().Background).Children(func() {
@@ -270,7 +270,7 @@ func (a *application) sidebarToggle(c *ui.Context, p colors) {
 		label = "收起侧栏"
 	}
 	iconButton(c, "sidebar-toggle", label, "sidebar.left", 15, p.muted, c.Theme().SurfacePressed, a.toggleSidebar).
-		Absolute().Left(sidebarToggleLeft(c)).Top(12).Tooltip(label + "  ⌃⌘S")
+		Absolute().Left(sidebarToggleLeft(c)).Top(12).Tooltip(label + "  " + sidebarShortcutLabel)
 }
 
 func (a *application) welcome(c *ui.Context, p colors) {
@@ -342,9 +342,9 @@ func (a *application) sidebar(c *ui.Context, p colors) {
 			}
 		})
 		ui.Row(c).Margin(10, 0, 0, 0).Children(func() {
-			action(c, "plus", "打开配置", c.Theme().Text, a.locked(), a.add).Tooltip("打开 .ini 文件  ⌘O")
+			action(c, "plus", "打开配置", c.Theme().Text, a.locked(), a.add).Tooltip("打开 .ini 文件  " + commandKeyLabel + "O")
 			ui.Spacer(c)
-			action(c, "arrow.clockwise", "刷新", p.muted, a.locked(), func() { a.reload(a.current().Path) }).Tooltip("重新读取配置  ⌘R")
+			action(c, "arrow.clockwise", "刷新", p.muted, a.locked(), func() { a.reload(a.current().Path) }).Tooltip("重新读取配置  " + commandKeyLabel + "R")
 			a.aboutButton(c, p)
 		})
 	})
@@ -369,7 +369,7 @@ func (a *application) header(c *ui.Context, p colors, leadingInset float32) {
 	case a.advanced:
 		subpage, closeSubpage = "高级设置", a.discardOptions
 	}
-	ui.Row(c).Height(76).Padding(6, contentInset, 0, leadingInset).Gap(10).Children(func() {
+	ui.Row(c).Height(76).Padding(6, max(contentInset, c.TitleBar().Right+8), 0, leadingInset).Gap(10).Children(func() {
 		if subpage != "" {
 			iconButton(c, "back", "返回", "chevron.left", 15, c.Theme().Text, c.Theme().SurfaceHover, closeSubpage).Margin(0, 0, 0, -8).Tooltip("返回  Esc")
 		}
@@ -420,7 +420,7 @@ func (a *application) login(c *ui.Context, p colors) {
 	formRow(c, "密码", func() {
 		placeholder := "输入 VPN 密码"
 		if saved && a.remember {
-			placeholder = "留空使用钥匙串中的密码"
+			placeholder = "留空使用" + credentialStoreName + "中的密码"
 		}
 		password := input(c, "密码", placeholder, &a.password).Password().OnSubmit(a.connect)
 		if a.focusesPassword {
@@ -428,11 +428,11 @@ func (a *application) login(c *ui.Context, p colors) {
 			a.focusesPassword = false
 		}
 		ui.Row(c).Height(28).Children(func() {
-			label := "将密码保存到钥匙串"
+			label := "将密码保存到" + credentialStoreName
 			if saved && a.password == "" {
-				label = "使用钥匙串中的密码"
+				label = "使用" + credentialStoreName + "中的密码"
 			} else if saved {
-				label = "更新钥匙串中的密码"
+				label = "更新" + credentialStoreName + "中的密码"
 			}
 			ui.Checkbox(c, &a.remember, label)
 			ui.Spacer(c)
