@@ -9,6 +9,7 @@ ZVPN is a macOS and Windows VPN client built with Go and MyGo. Start with `main.
 - `internal/network/` handles split routes, macOS utun interfaces, and Windows Wintun adapters. `cmd/zvpn-net/` contains the privileged helper.
 - `third_party/univpn/` contains adapted protocol, proxy, and network stack code. Document local adaptations in its README and retain the license.
 - `artwork/` holds SVG sources. `resources/` holds generated PNGs and brand SVGs.
+- `README.md` is in English and `README.zh-CN.md` is in Chinese. Change them together.
 - `designs/` holds interactive HTML mockups. The app does not use them.
 
 ## Build, Test, and Development Commands

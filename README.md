@@ -1,108 +1,119 @@
 # ZVPN
 
-ZVPN 是用 [MyGo](https://github.com/egoist/mygo) 原生 UI 编写的 macOS 和 Windows 客户端。它直接读取联软 UniVPN 的 SSL VPN 配置，在自己的进程内完成登录、TLS 隧道和 IPv4 分流。连接期间不需要启动 UniVPN。
+English | [简体中文](README.zh-CN.md)
 
-![使用示例配置的登录窗口](docs/login.png)
+ZVPN is a macOS and Windows client for UniVPN gateways. It is written in Go with the native UI of [MyGo](https://github.com/egoist/mygo). ZVPN reads the SSL VPN profiles of Leagsoft UniVPN. It does the login, the TLS tunnel, and the IPv4 split routing in its own process. You do not have to start UniVPN.
 
-## 安装
+The app interface is in Chinese only. This document gives the Chinese label after each English name.
 
-从 [Releases](https://github.com/OpenFabrica/zvpn/releases/latest) 下载对应的安装包。
+![A connection through a simulated gateway](docs/proxy.png)
 
-| 电脑 | 安装包 |
+## Install
+
+Download the package for your computer from [Releases](https://github.com/OpenFabrica/zvpn/releases/latest).
+
+| Computer | Package |
 | --- | --- |
-| Apple 芯片的 Mac | `zvpn-<版本>-arm64.dmg` |
-| Intel 芯片的 Mac | `zvpn-<版本>-amd64.dmg` |
-| 64 位 Windows（x64） | `zvpn-setup-<版本>-amd64.exe` |
+| Mac with Apple silicon | `zvpn-<version>-arm64.dmg` |
+| Mac with an Intel processor | `zvpn-<version>-amd64.dmg` |
+| 64-bit Windows (x64) | `zvpn-setup-<version>-amd64.exe` |
 
-Mac 安装包已由 Apple 公证。Windows 安装包没有代码签名，SmartScreen 会提示「未知发布者」。请只从上面的地址下载，并用同一页的 `SHA256SUMS` 核对文件。
+Apple notarized the Mac packages. The Windows package has no code signature, so SmartScreen shows an "Unknown publisher" warning. Download ZVPN only from the address above. Compare the file with `SHA256SUMS` on the same page.
 
-Windows 版和 Mac 版的区别：
+The Windows version is different in these ways:
 
-- 配置从 `%APPDATA%\UniVPN\config` 读取，并按原来的 GB18030 编码写回。
-- 密码保存在凭据管理器，ZVPN 的设置和备份在 `%APPDATA%\ZVPN`。
-- 快捷键用 Ctrl 代替 ⌘。收起或展开侧栏用 Ctrl+B。
-- 菜单栏图标在任务栏右侧的通知区域。
-- ZVPN 安装在当前用户的目录里，这个用户运行的程序都能改动它。使用系统分流时，请只在自己点击「连接 VPN」后同意管理员授权。
+- It reads profiles from `%APPDATA%\UniVPN\config` and keeps their GB18030 encoding when it saves them.
+- It keeps passwords in Credential Manager. The settings and backups of ZVPN are in `%APPDATA%\ZVPN`.
+- The shortcuts use Ctrl instead of ⌘. Ctrl+B shows or hides the sidebar.
+- The status icon is in the notification area of the taskbar.
+- ZVPN is installed in the folder of the current user. All programs that this user runs can change it. If you use the system tunnel, approve the administrator prompt only after you click Connect.
 
-## 使用
+## Use
 
-1. 打开 ZVPN。首次启动优先选中 UniVPN 最近使用的连接，以后优先显示 ZVPN 上次保存的选择。
-2. 选择左侧的配置。应用只读扫描 `~/.UniVPN/config/*.ini`，从 `~/.UniVPN/sysconfig.ini` 的会话段匹配用户名和最近使用项。按 ⌘R 重新读取。用 ⌘O 打开其他导出的 INI，ZVPN 只记录文件路径。移除外部配置不会删除原文件。
-3. 核对网关和用户名，输入密码，点击「连接 VPN」。若 v1 网关要求二次认证，在两分钟内输入收到的验证码。原客户端的密码密文和密钥不会迁移。ZVPN 不读取 `key.ini`，不使用 `ProfileInfo`，不跟随原客户端的自动登录设置。
-4. 可勾选「将密码保存到钥匙串」。认证和数据通道绑定成功后才保存。下次留空即可使用已保存的密码。要换密码可输入新密码并勾选更新。要删除当前登录信息，点击「忘记密码」。网关、认证域、用户名、证书名称、指纹和兼容模式共同区分钥匙串条目。验证码不保存。
-5. 关闭窗口会保留连接。用菜单栏的盾牌图标查看状态、重新显示窗口或断开连接。退出应用会断开当前连接。连接中断后需手动重新登录。
+1. Open ZVPN. The first time, ZVPN selects the profile that UniVPN used last. After that, it selects your last choice.
+2. Select a profile on the left. ZVPN scans `~/.UniVPN/config/*.ini` and does not change the files. It finds the user name and the last used profile in `~/.UniVPN/sysconfig.ini`. Press ⌘R to read the files again. Press ⌘O to open an INI file from a different folder. ZVPN keeps only the path of that file. If you remove it from the list, the file stays.
+3. Make sure that the gateway and the user name are correct. Type the password and click Connect (连接 VPN). If a v1 gateway asks for a second factor, type the code in less than two minutes. ZVPN does not read `key.ini` or `ProfileInfo`, and does not import the password that UniVPN saved.
+4. To save the password in the keychain, select the check box below the password. ZVPN saves it only after the login and the data channel are successful. The next time, leave the password empty. To delete the saved password, click Forget password (忘记密码). ZVPN does not save verification codes.
+5. If you close the window, the connection continues. Use the shield icon in the menu bar to see the status, show the window, or disconnect. If you quit the app, ZVPN disconnects. After an interruption, log in again.
 
-## 本次连接的流量
+## Traffic of the current connection
 
-连接后，蓝色横幅显示配置名称、状态、网关和连接时长。横幅下方有两种显示方式，点右侧的「通路图」或「清单」切换。ZVPN 会记住选择。
+After you connect, a blue banner shows the profile, the status, the gateway, and the connection time. Below the banner, select one of two layouts. ZVPN keeps your selection.
 
-- **通路图**：从这台 Mac 经 VPN 网关连到各个分流网段，显示本次下载总量、本次上传总量和当前速率。速率越高，通道越粗。没有流量时通道变灰。图中最多列出 7 条网段。如果网段更多，点击「另有 N 条」查看完整列表。
-- **清单**：用对数刻度显示当前速率，并列出虚拟 IP、网络接口或代理地址、分流网段。点击「展开列表」查看全部网段。
+- **Route map (通路图)** shows the path from your computer through the gateway to each network. It shows the total download, the total upload, and the current rates. A faster rate makes the line thicker. A line without traffic is gray. The map shows a maximum of 7 networks. Click the last item to see the full list.
+- **List (清单)** shows the current rates on a logarithmic scale. It also shows the virtual IP, the network interface or proxy address, and the networks.
 
-统计每秒更新一次，计算隧道内的 IP 数据包，不含 TLS 开销。断开连接后统计清零。ZVPN 不保存流量历史，也不累计多次连接。
+ZVPN updates the numbers each second. It counts the IP packets in the tunnel, without the TLS overhead. The numbers go back to zero when you disconnect. ZVPN does not keep a traffic history.
 
-点击窗口左上角的侧栏按钮或按 ⌃⌘S，可收起或展开配置列表。连接成功后配置列表自动收起，断开后恢复原来的状态。
+The sidebar closes after you connect and opens again after you disconnect. To show or hide it, click the button at the top left or press ⌃⌘S.
 
-## 关于和升级
+## About and updates
 
-点击侧栏右下角的信息图标，或在菜单栏选择「关于 ZVPN」。窗口显示版本号、作者的 X 账号、GitHub 地址和升级设置。
+Click the information icon at the bottom of the sidebar to open the About window. It shows the version, the X account of the author, the GitHub address, and the update settings.
 
-ZVPN 启动 10 秒后检查一次新版本，以后每天检查一次。发现新版本时，ZVPN 显示更新说明，由你决定是否安装。如果打开「自动下载并安装」，新版本在后台下载，下次启动时生效。如果 VPN 正在连接，重启升级会先断开 VPN，之后需要重新登录。
+ZVPN looks for a new version 10 seconds after it starts, and then one time each day. It shows the release notes, and you decide if you want to install the version. If you turn on automatic installation, ZVPN downloads the version in the background and installs it at the next start. If the VPN is connected, a restart for an update disconnects it first.
 
-检查更新时，ZVPN 只访问 GitHub 上的发布文件，不发送配置和账号。安装前会校验更新包的签名。关闭「自动检查更新」后，ZVPN 不再主动访问 GitHub。
+For an update check, ZVPN reads only the release files on GitHub. It does not send profiles or accounts. It verifies the signature of the update before the installation. If you turn off the automatic check, ZVPN does not contact GitHub.
 
-## 编辑已有连接
+## Edit a profile
 
-在未连接时选中一条配置，点击右上角「编辑配置」。连接名称取自文件名，保持只读。可以修改描述、网关地址、端口、隧道模式、路由覆盖和国密算法。网关地址填写 IPv4 地址或域名，端口另填。更换网关后请重新核对服务器身份，ZVPN 不沿用旧地址的密码或证书指纹。
+Disconnect, select a profile, and click Edit profile (编辑配置). You can change the description, the gateway address, the port, the tunnel mode, the route override, and the SM cipher option. The name comes from the file name, and you cannot change it here. If you change the gateway, ZVPN does not use the old password or certificate fingerprint again.
 
-![修改现有连接](docs/edit.png)
+![Edit a profile](docs/edit.png)
 
-点击「保存配置」或按 ⌘S 将修改写回页面下方标明的原始 INI。外部打开的 INI 也会写回原位置。只更新 `[GLOBAL]` 中改过的值，其余配置段、注释和未知字段会保留。若文件在编辑期间被其他程序改动，ZVPN 会中止写入。按 Esc 或点左上角的返回按钮放弃草稿，点「刷新」读取外部更改。若官方客户端已打开同一配置，使用前请在其中重新加载。
+Click Save (保存配置) or press ⌘S to write the changes to the original INI file. ZVPN replaces only the changed values in `[GLOBAL]`. Other sections, comments, and unknown fields stay the same. If a different program changed the file during the edit, ZVPN stops and does not write. Press Esc to discard the changes. If the official client has the same profile open, load the profile again there.
 
-每个路径保留一份上次保存前的备份，位于 `~/Library/Application Support/ZVPN/Backups/`。再次编辑时，点击「载入上次备份」把可编辑项填回表单，核对后再保存。仅载入或取消不会改动文件。已修改草稿时先取消并重新进入编辑页。
+ZVPN keeps one backup for each file, from before the last save. The backups are in `~/Library/Application Support/ZVPN/Backups/`. To put the backup values in the form, click Load last backup (载入上次备份). The file changes only after you save.
 
-路由覆盖开关按 UniVPN 格式保存，ZVPN 系统分流仍保护本地直连网络。可靠传输和自适应模式可使用 ZVPN 的 TLS 通道。快速传输和国密选项可保存给官方客户端，ZVPN 会明确提示不能独立连接。多网关优选条目只保留，不在本页增删。
+ZVPN saves the route override option for UniVPN, but the system tunnel of ZVPN always protects your local networks. ZVPN supports the reliable and adaptive tunnel modes. You can save the fast mode and the SM cipher option for the official client, but ZVPN cannot connect with them.
 
-## 检测网关与证书
+## Check the gateway and its certificate
 
-点击主窗口右上角「检测网关」。先发起 TCP 和 TLS 握手，验证网关证书后才发送带认证域的 UniVPN 探测首包。不提交用户名、密码或验证码，也不修改路由。探测通过后仍需另行登录才能建立隧道。对于要求单独探测的网关，客户端先关闭探测通道，再按相同信任设置重新验证认证通道的证书。
+Click Check gateway (检测网关) at the top right. ZVPN makes a TCP connection and a TLS handshake, and verifies the certificate. Then it sends the UniVPN discovery packet with the authentication domain. It does not send the user name, password, or code, and it does not change routes.
 
-若默认握手被拒绝，检测会尝试旧版 TLS 1.2 网关的兼容方式。该方式支持传统 RSA 密钥交换，不提供前向保密。正常登录不会自动启用兼容模式。检测到未知证书时，请先通过独立渠道向管理员核对完整的 SHA-256 指纹。核实后才勾选确认并点击「信任并保存到 ZVPN」。这会为当前配置和地址保存指纹及相应的 TLS 设置，随后需重新输入密码。每次新建 TLS 通道均核对证书及有效期。若证书变化、过期或无法独立核实，请停止登录并联系管理员。优先使用支持现代 TLS 和系统信任证书的网关。
+If the gateway refuses the default handshake, the check tries a compatible mode for old TLS 1.2 gateways. This mode permits the RSA key exchange, which has no forward secrecy. A normal login does not turn on this mode automatically.
 
-## 旧版网关登录
+If the certificate is unknown, get the full SHA-256 fingerprint from your administrator through a different channel. Compare the two values before you trust the certificate. ZVPN then saves the fingerprint for this profile and address, and you must type the password again. ZVPN verifies the certificate and its dates for each new TLS channel. If the certificate changes, expires, or cannot be verified, stop and contact your administrator.
 
-ZVPN 根据已验证的首包格式选择协议。v1 使用二进制认证和双 TLS 通道。旧版使用独立的 HTTPS 密码认证连接，然后另建经校验的 TLS 通道，依次请求访问权限和虚拟地址。该通道同时传输 IPv4 数据和心跳。认证被拒绝时不会自动重试或切换其他登录协议。
+## Old gateways
 
-**使用旧版前请了解凭据处理方式。** 旧版协议通过 HTTPS 请求参数发送用户名、密码和网卡地址。ZVPN 直接在已验证的 TLS 连接中写入请求，不经浏览器、系统 HTTP 代理或命令行，不记录请求地址，也不跟随重定向。网关或其上游 HTTP 日志仍可能记录请求参数。请确认单位允许使用此登录方式。
+ZVPN selects the protocol from the verified first packet. The v1 protocol uses a binary login and two TLS channels. The old protocol uses an HTTPS password login and then one TLS channel for packets and heartbeats. If the gateway refuses the login, ZVPN does not try again or change the protocol.
 
-若提示需要终端合规检查、旧版二次认证、动态 DHCP 地址或按端口限制的路由，请使用官方客户端。ZVPN 不会模拟已完成这些检查。
+**The old protocol sends the user name, password, and network card address as HTTPS request parameters.** ZVPN writes the request directly to the verified TLS connection. It does not use a browser, a system proxy, or a command line, and it does not record the address. But the gateway or its HTTP logs can record these parameters. Make sure that your organization permits this login method.
 
-## 选择接入方式
+Use the official client if the gateway needs an endpoint compliance check, a second factor on the old protocol, dynamic DHCP addresses, or routes with port limits. ZVPN does not pretend to pass these checks.
 
-| 方式 | 适用场景 | 行为 |
+## Select the access mode
+
+| Mode | When to use it | What it does |
 | --- | --- | --- |
-| 系统分流 | 内网应用无法单独配置代理 | 登录后由系统提示授权。在 macOS 上，随包的 `zvpn-net` 临时创建 utun 和接口路由，然后传回描述符并退出。在 Windows 上，`zvpn-net` 用 Wintun 创建临时网卡，在连接期间转发数据包，断开后退出。断开时网卡和路由一起消失。不会安装常驻特权服务。 |
-| 本地代理 | 本地和远端地址重叠，或不希望改变系统网络 | 在 `127.0.0.1:10808` 上提供 HTTP、CONNECT 和 SOCKS5，可更换端口。需要在使用方指定代理。同机其他进程也能访问该端口。不会更改系统代理、路由或 DNS。 |
+| System tunnel (系统分流) | Your apps cannot use a proxy | The system asks for administrator approval after the login. On macOS, `zvpn-net` makes a temporary utun interface with its routes, gives it to ZVPN, and stops. On Windows, `zvpn-net` makes a temporary Wintun adapter and moves packets until you disconnect. The interface and its routes go away when you disconnect. ZVPN does not install a permanent service. |
+| Local proxy (本地代理) | Local and remote addresses overlap, or you do not want to change the system network | ZVPN supplies HTTP, CONNECT, and SOCKS5 at `127.0.0.1:10808`. You can change the port. Set the proxy in each app. Other programs on the same computer can also use the port. ZVPN does not change the system proxy, routes, or DNS. |
 
-![本机模拟网关的代理连接](docs/proxy.png)
+By default, ZVPN uses the private IPv4 networks (RFC 1918) that the gateway sends. If the gateway sends none, type the permitted addresses in Advanced settings (高级设置), for example `10.20.30.40,10.50.0.0/16`. If the gateway sends networks, your addresses must be in them. ZVPN never changes the default route.
 
-默认使用网关下发的 RFC 1918 私有 IPv4 网段。网关没有下发可用范围时，在「高级设置」中填写获准访问的内网 IP 或 CIDR，例如 `10.20.30.40,10.50.0.0/16`。有网关范围时，手动填写的目标必须落在其中。两种方式都不会接管默认路由。
+**Address conflicts.** The system tunnel skips each route that is the same as, or more specific than, a network that is directly connected to your computer. This is also true if the profile has the route override option. To reach a remote service with the same address, use the local proxy for that app. In proxy mode, you can set an internal DNS server in the permitted networks. Let the proxy resolve the names. The system tunnel uses the DNS settings of your system.
 
-**同网段冲突**。即使原配置开启路由覆盖，系统分流也跳过与本机直连网络相同或更具体的路由。若需访问同一地址在远端的服务，可给对应应用单独配置本地代理。代理模式可选择填写分流范围内的内网 DNS，域名应由代理解析，如使用 SOCKS5 时选择远端解析。系统分流沿用系统现有 DNS。
+**Certificates.** ZVPN uses the system trust and the host name for the two channels. If the gateway has an IP address but the certificate has a domain name, type the confirmed name in the TLS name field (TLS 名称) of Advanced settings. You can also type a full SHA-256 fingerprint from your administrator. ZVPN has no option to skip the certificate check.
 
-**证书校验**。两个通道默认使用系统信任和主机名校验。若网关使用 IP 地址而证书签给域名，可在「高级设置」的「TLS 名称」中填写经确认的服务器名称。如果单位提供可信的叶证书 SHA-256 指纹，也可填写完整指纹，改用指纹和有效期校验。请通过管理员确认信任信息。客户端不提供跳过证书校验的选项。
+**Where ZVPN keeps your data.** The user names, file paths, access modes, and advanced settings are in `~/Library/Application Support/ZVPN/settings.json`, with permission `0600`. Passwords go only to the login keychain, in the service `app.zvpn.login`, and only if you select that option.
 
-**配置存放**。ZVPN 自己的用户名、外部文件引用、接入方式和高级设置写入 `~/Library/Application Support/ZVPN/settings.json`，权限为 `0600`。密码仅按选择写入登录钥匙串的 `app.zvpn.login` 服务。关闭应用不会改写原 UniVPN 文件。
+## Compatibility
 
-## 兼容范围
+ZVPN supports INI files in UTF-8 and GB18030 with `iConnectionType=1` and the tunnel mode values 0 and 2. It supports UniVPN v1. It also supports a part of the old protocol: HTTPS password login after a separate discovery packet, and TLS transport. If ZVPN can read a profile, this does not prove that your gateway is compatible. The result also depends on the certificate, the firmware, the login method, and the policy of your organization.
 
-已支持 UTF-8 和 GB18030 INI 的 `[GLOBAL]`、`iConnectionType=1`、`GatewayAddress`、`GatewayPort` 和原始模式值 0、2。ZVPN 支持 UniVPN v1 以及带独立探测首包的旧版 HTTPS 密码登录和 TLS 传输子集。仅有配置读取成功不能证明企业网关兼容。实际接入还取决于证书、网关固件、认证方式和单位策略。
+ZVPN does not support SM ciphers, client certificates, SSO, L2TP/IPsec, IPv6, outer UDP, automatic gateway selection, a second factor on the old protocol, forced password changes, or vendor compliance plugins. Use the official client for these functions.
 
-当前不支持国密、客户端证书登录、SSO、L2TP/IPsec、IPv6、外层 UDP、自动网关优选、旧版二次认证、强制改密和厂商合规插件。遇到需要额外终端检查的网关将拒绝连接。需要这些能力时请使用官方客户端。
+## Build and test
 
-## 构建和验证
+Use macOS with Go 1.27.3, or let Go select the toolchain. `make app` builds the network helper, embeds it, packages the app, and signs it with your Developer ID certificate. The result is `build/darwin-<arch>/ZVPN.app`. If you have no certificate, run `make app SIGN_IDENTITY=-`. The keychain then asks for permission after each new build.
 
-在 macOS 安装 Go 1.27.3 或允许 Go 自动选择工具链，运行 `make app`。该命令编译网络组件并嵌入主程序，整理第三方许可，调用 MyGo 打包，用本机的 Developer ID 证书签名并验证。签名时需要联网获取时间戳。固定的签名身份让钥匙串在重新构建后仍认得 ZVPN。如果没有该证书，运行 `make app SIGN_IDENTITY=-` 改用临时签名，此时每次重新构建后钥匙串都会再次询问。产物在 `build/darwin-<架构>/ZVPN.app`。运行 `make run` 构建并打开。直接 `go run .` 只支持本地代理，不能升级。运行 `make windows` 可在 macOS 或 Linux 上打包 Windows 安装包，需要先安装 NSIS。发版步骤见 [发版规范](docs/release.md)。图标已随源码提供，仅重绘 SVG 时才需要安装 librsvg 并执行 `make icons`。
+- `make run` builds the app and opens it.
+- `make windows` makes the Windows installer on macOS or Linux. Install NSIS first.
+- `go run .` supports only the local proxy and cannot update itself.
+- `make icons` makes the icons again from the SVG files. Install librsvg first.
+
+For a release, read the [release rules](docs/release.md) (in Chinese).
 
 ```sh
 make test
@@ -110,10 +121,10 @@ ZVPN_TEST_INSTALLED="$HOME/.UniVPN/config" go test -count=1 -v ./internal/profil
 ZVPN_TEST_KEYCHAIN=1 go test -count=1 -run TestKeychainRoundTrip .
 ```
 
-默认测试使用本地 TLS 模拟网关和内存中的独立网络栈，不连接企业网关。第二条命令只读扫描本机配置并在临时副本中测试编辑，第三条命令在独立测试服务创建、读取并删除随机钥匙串条目。手动窗口验收步骤见 [验证记录](docs/validation.md)。
+The default tests use a local TLS gateway and a network stack in memory. They do not connect to a real gateway. The second command reads your profiles and edits only temporary copies. The third command makes, reads, and deletes a random keychain item. For the manual checks, read the [validation notes](docs/validation.md) (in Chinese).
 
-协议与代理层改编自 [univpn-cli v0.2.1](https://github.com/howtomakeaname/univpn-cli/tree/v0.2.1)。许可与改动见 [第三方说明](third_party/univpn/README.md)。Windows 网卡驱动使用 [Wintun](https://www.wintun.net)，Windows 图标来自 [Lucide](https://lucide.dev)。ZVPN 是独立项目。
+The protocol and proxy code comes from [univpn-cli v0.2.1](https://github.com/howtomakeaname/univpn-cli/tree/v0.2.1). The [third-party notes](third_party/univpn/README.md) give the license and the changes. The Windows network driver is [Wintun](https://www.wintun.net), and the Windows icons are from [Lucide](https://lucide.dev). ZVPN is an independent project.
 
-## 许可证
+## License
 
-ZVPN 使用 [Apache License 2.0](LICENSE)。`third_party/univpn` 保留原项目的 [MIT 许可证](third_party/univpn/LICENSE)。
+ZVPN has the [Apache License 2.0](LICENSE). `third_party/univpn` keeps the [MIT license](third_party/univpn/LICENSE) of the original project.
