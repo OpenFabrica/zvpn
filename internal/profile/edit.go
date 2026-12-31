@@ -279,5 +279,5 @@ func replace(path string, data []byte, mode os.FileMode, check func() error) err
 			return err
 		}
 	}
-	return os.Rename(f.Name(), path)
+	return replaceFile(f.Name(), path)
 }

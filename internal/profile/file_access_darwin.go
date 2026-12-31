@@ -17,3 +17,5 @@ func openLocked(path string) (*os.File, error) {
 	}
 	return file, nil
 }
+
+func replaceFile(replacement, path string) error { return os.Rename(replacement, path) }

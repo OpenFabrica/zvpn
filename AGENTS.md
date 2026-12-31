@@ -2,11 +2,11 @@
 
 ## Project Structure & Module Organization
 
-ZVPN is a macOS VPN client built with Go and MyGo. Start with `main.go` for the application lifecycle and `view.go` for the native UI. The profile editor, gateway inspection, preferences, and menu bar live in separate files at the repository root.
+ZVPN is a macOS and Windows VPN client built with Go and MyGo. Start with `main.go` for the application lifecycle and `view.go` for the native UI. The profile editor, gateway inspection, preferences, and menu bar live in separate files at the repository root.
 
 - `internal/profile/` reads and edits UniVPN INI files.
 - `internal/tunnel/` manages login, gateway inspection, and packet forwarding.
-- `internal/network/` handles split routes and macOS utun interfaces. `cmd/zvpn-net/` contains the privileged helper.
+- `internal/network/` handles split routes, macOS utun interfaces, and Windows Wintun adapters. `cmd/zvpn-net/` contains the privileged helper.
 - `third_party/univpn/` contains adapted protocol, proxy, and network stack code. Document local adaptations in its README and retain the license.
 - `artwork/` holds SVG sources. `resources/` holds generated PNGs and brand SVGs.
 - `designs/` holds interactive HTML mockups. The app does not use them.
@@ -17,6 +17,7 @@ Use macOS with Go 1.27.3 or automatic toolchain selection. Run commands from the
 
 - `go run .` starts the UI with local proxy support only.
 - `make app` builds the helper, embeds it in the app, packages the app, signs it with Developer ID, and verifies the signature. Pass `SIGN_IDENTITY=-` to sign ad hoc.
+- `make windows` builds the Windows installer on macOS or Linux. It needs NSIS.
 - `make run` builds and opens `build/darwin-<arch>/ZVPN.app` with system tunnel support.
 - `make test` runs `go test -race ./...` and `go vet ./...`.
 - `make release` checks the release rules, then notarizes and uploads a draft GitHub release. 发版时先读 docs/release.md。
@@ -24,7 +25,7 @@ Use macOS with Go 1.27.3 or automatic toolchain selection. Run commands from the
 
 ## Coding Style & Naming Conventions
 
-Run `gofmt -w` on changed Go files. Use tabs for indentation, lowercase package names, and Go’s mixed-case identifiers. Keep initialisms uppercase, as in `VIP` and `DialTLS`. Use `_darwin.go` for macOS-specific code.
+Run `gofmt -w` on changed Go files. Use tabs for indentation, lowercase package names, and Go’s mixed-case identifiers. Keep initialisms uppercase, as in `VIP` and `DialTLS`. Use `_darwin.go` and `_windows.go` for platform-specific code.
 
 ## Testing Guidelines
 

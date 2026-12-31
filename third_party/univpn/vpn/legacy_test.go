@@ -213,6 +213,7 @@ func TestLegacyIdleHeartbeats(t *testing.T) {
 		if time.Since(s.started) != 80*time.Second {
 			t.Fatal("unexpected heartbeat interval")
 		}
+		synctest.Wait()
 		cancel()
 		f, e := wire.ReadLegacy(peer)
 		if e != nil || f.Command != wire.LegacyQuit {

@@ -13,8 +13,8 @@
 2. 在 `CHANGELOG.md` 顶部加 `## <版本> - <日期>`。更新日志面向用户，一行一条。先按上个标签以来的 `git log` 起草，给用户看过再定稿。升级窗口显示这一节的内容。
 3. 提交 `chore(release): <版本>`，打注释标签 `v<版本>`。
 4. 打标签并推送前，先问用户。用户同意后，推送分支和标签。
-5. 运行 `make release`。它检查门禁，用 Developer ID 签名，用 `aster-notary` 公证，再上传到草稿 Release。
-6. 下载草稿里的 DMG，运行 `spctl -a -t open --context context:primary-signature <dmg>`，确认显示 `Notarized Developer ID`。
+5. 运行 `make release`。它检查门禁，打包 Apple 芯片、Intel 芯片和 Windows 三个平台，用 Developer ID 签名 Mac 版，用 `aster-notary` 公证，再上传到草稿 Release。它会覆盖 `build/`，所以在仓库的另一份克隆里运行。
+6. 确认 `windows.yml` 在这个提交上通过。下载草稿里的两个 DMG，运行 `spctl -a -t open --context context:primary-signature <dmg>`，确认显示 `Notarized Developer ID`。
 7. 运行 `gh release edit v<版本> --draft=false` 发布。已安装的 ZVPN 从最新的 Release 获取升级。
 8. 把版本号推进到下一个开发版，例如 `0.3.2-dev`。提交 `chore(release): 开始 <下一个版本>` 并推送，不打标签。用户指定时才升次版本号或主版本号。
 

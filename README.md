@@ -1,12 +1,31 @@
 # ZVPN
 
-ZVPN 是用 [MyGo](https://github.com/egoist/mygo) 原生 UI 编写的 macOS 客户端。它直接读取联软 UniVPN 的 SSL VPN 配置，在自己的进程内完成登录、TLS 隧道和 IPv4 分流。连接期间不需要启动 UniVPN。
+ZVPN 是用 [MyGo](https://github.com/egoist/mygo) 原生 UI 编写的 macOS 和 Windows 客户端。它直接读取联软 UniVPN 的 SSL VPN 配置，在自己的进程内完成登录、TLS 隧道和 IPv4 分流。连接期间不需要启动 UniVPN。
 
 ![使用示例配置的登录窗口](docs/login.png)
 
+## 安装
+
+从 [Releases](https://github.com/OpenFabrica/zvpn/releases/latest) 下载对应的安装包。
+
+| 电脑 | 安装包 |
+| --- | --- |
+| Apple 芯片的 Mac | `zvpn-<版本>-arm64.dmg` |
+| Intel 芯片的 Mac | `zvpn-<版本>-amd64.dmg` |
+| 64 位 Windows（x64） | `zvpn-setup-<版本>-amd64.exe` |
+
+Mac 安装包已由 Apple 公证。Windows 安装包没有代码签名，SmartScreen 会提示「未知发布者」。请只从上面的地址下载，并用同一页的 `SHA256SUMS` 核对文件。
+
+Windows 版和 Mac 版的区别：
+
+- 配置从 `%APPDATA%\UniVPN\config` 读取，并按原来的 GB18030 编码写回。
+- 密码保存在凭据管理器，ZVPN 的设置和备份在 `%APPDATA%\ZVPN`。
+- 快捷键用 Ctrl 代替 ⌘。收起或展开侧栏用 Ctrl+B。
+- 菜单栏图标在任务栏右侧的通知区域。
+
 ## 使用
 
-1. 打开 `build/darwin-arm64/ZVPN.app`。首次启动优先选中 UniVPN 最近使用的连接，以后优先显示 ZVPN 上次保存的选择。
+1. 打开 ZVPN。首次启动优先选中 UniVPN 最近使用的连接，以后优先显示 ZVPN 上次保存的选择。
 2. 选择左侧的配置。应用只读扫描 `~/.UniVPN/config/*.ini`，从 `~/.UniVPN/sysconfig.ini` 的会话段匹配用户名和最近使用项。按 ⌘R 重新读取。用 ⌘O 打开其他导出的 INI，ZVPN 只记录文件路径。移除外部配置不会删除原文件。
 3. 核对网关和用户名，输入密码，点击「连接 VPN」。若 v1 网关要求二次认证，在两分钟内输入收到的验证码。原客户端的密码密文和密钥不会迁移。ZVPN 不读取 `key.ini`，不使用 `ProfileInfo`，不跟随原客户端的自动登录设置。
 4. 可勾选「将密码保存到钥匙串」。认证和数据通道绑定成功后才保存。下次留空即可使用已保存的密码。要换密码可输入新密码并勾选更新。要删除当前登录信息，点击「忘记密码」。网关、认证域、用户名、证书名称、指纹和兼容模式共同区分钥匙串条目。验证码不保存。
@@ -61,7 +80,7 @@ ZVPN 根据已验证的首包格式选择协议。v1 使用二进制认证和双
 
 | 方式 | 适用场景 | 行为 |
 | --- | --- | --- |
-| 系统分流 | 内网应用无法单独配置代理 | 登录后由 macOS 提示授权。随包的 `zvpn-net` 临时创建 utun 和接口路由，然后传回描述符并退出。断开时关闭接口。不会安装常驻特权服务。 |
+| 系统分流 | 内网应用无法单独配置代理 | 登录后由系统提示授权。在 macOS 上，随包的 `zvpn-net` 临时创建 utun 和接口路由，然后传回描述符并退出。在 Windows 上，`zvpn-net` 用 Wintun 创建临时网卡，在连接期间转发数据包，断开后退出。断开时网卡和路由一起消失。不会安装常驻特权服务。 |
 | 本地代理 | 本地和远端地址重叠，或不希望改变系统网络 | 在 `127.0.0.1:10808` 上提供 HTTP、CONNECT 和 SOCKS5，可更换端口。需要在使用方指定代理。同机其他进程也能访问该端口。不会更改系统代理、路由或 DNS。 |
 
 ![本机模拟网关的代理连接](docs/proxy.png)
@@ -76,13 +95,13 @@ ZVPN 根据已验证的首包格式选择协议。v1 使用二进制认证和双
 
 ## 兼容范围
 
-已支持 UTF-8 INI 的 `[GLOBAL]`、`iConnectionType=1`、`GatewayAddress`、`GatewayPort` 和原始模式值 0、2。ZVPN 支持 UniVPN v1 以及带独立探测首包的旧版 HTTPS 密码登录和 TLS 传输子集。仅有配置读取成功不能证明企业网关兼容。实际接入还取决于证书、网关固件、认证方式和单位策略。
+已支持 UTF-8 和 GB18030 INI 的 `[GLOBAL]`、`iConnectionType=1`、`GatewayAddress`、`GatewayPort` 和原始模式值 0、2。ZVPN 支持 UniVPN v1 以及带独立探测首包的旧版 HTTPS 密码登录和 TLS 传输子集。仅有配置读取成功不能证明企业网关兼容。实际接入还取决于证书、网关固件、认证方式和单位策略。
 
 当前不支持国密、客户端证书登录、SSO、L2TP/IPsec、IPv6、外层 UDP、自动网关优选、旧版二次认证、强制改密和厂商合规插件。遇到需要额外终端检查的网关将拒绝连接。需要这些能力时请使用官方客户端。
 
 ## 构建和验证
 
-在 macOS 安装 Go 1.27.3 或允许 Go 自动选择工具链，运行 `make app`。该命令编译网络组件并嵌入主程序，整理第三方许可，调用 MyGo 打包，用本机的 Developer ID 证书签名并验证。签名时需要联网获取时间戳。固定的签名身份让钥匙串在重新构建后仍认得 ZVPN。如果没有该证书，运行 `make app SIGN_IDENTITY=-` 改用临时签名，此时每次重新构建后钥匙串都会再次询问。产物在 `build/darwin-<架构>/ZVPN.app`。运行 `make run` 构建并打开。直接 `go run .` 只支持本地代理，不能升级。发版步骤见 [发版规范](docs/release.md)。图标已随源码提供，仅重绘 SVG 时才需要安装 librsvg 并执行 `make icons`。
+在 macOS 安装 Go 1.27.3 或允许 Go 自动选择工具链，运行 `make app`。该命令编译网络组件并嵌入主程序，整理第三方许可，调用 MyGo 打包，用本机的 Developer ID 证书签名并验证。签名时需要联网获取时间戳。固定的签名身份让钥匙串在重新构建后仍认得 ZVPN。如果没有该证书，运行 `make app SIGN_IDENTITY=-` 改用临时签名，此时每次重新构建后钥匙串都会再次询问。产物在 `build/darwin-<架构>/ZVPN.app`。运行 `make run` 构建并打开。直接 `go run .` 只支持本地代理，不能升级。运行 `make windows` 可在 macOS 或 Linux 上打包 Windows 安装包，需要先安装 NSIS。发版步骤见 [发版规范](docs/release.md)。图标已随源码提供，仅重绘 SVG 时才需要安装 librsvg 并执行 `make icons`。
 
 ```sh
 make test
@@ -92,7 +111,7 @@ ZVPN_TEST_KEYCHAIN=1 go test -count=1 -run TestKeychainRoundTrip .
 
 默认测试使用本地 TLS 模拟网关和内存中的独立网络栈，不连接企业网关。第二条命令只读扫描本机配置并在临时副本中测试编辑，第三条命令在独立测试服务创建、读取并删除随机钥匙串条目。手动窗口验收步骤见 [验证记录](docs/validation.md)。
 
-协议与代理层改编自 [univpn-cli v0.2.1](https://github.com/howtomakeaname/univpn-cli/tree/v0.2.1)。许可与改动见 [第三方说明](third_party/univpn/README.md)。ZVPN 是独立项目。
+协议与代理层改编自 [univpn-cli v0.2.1](https://github.com/howtomakeaname/univpn-cli/tree/v0.2.1)。许可与改动见 [第三方说明](third_party/univpn/README.md)。Windows 网卡驱动使用 [Wintun](https://www.wintun.net)，Windows 图标来自 [Lucide](https://lucide.dev)。ZVPN 是独立项目。
 
 ## 许可证
 

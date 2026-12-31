@@ -24,7 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 1. `third_party/univpn/vpn` 登录网关，得到虚拟 IP 和网关下发的网段。
 2. `network.Choose` 计算分流网段。它只接受 RFC 1918 网段，并跳过会抢占本机直连网络或网关地址的网段。
 3. `serve` 选择一种数据通道。两种通道都实现 `packets` 接口：
-   - **系统分流**：`network.Open` 创建 utun 设备。
+   - **系统分流**：`network.Open` 创建 utun 设备（macOS）或 Wintun 网卡（Windows）。
    - **本地代理**：`netstack`（gVisor 用户态网络栈）加 `proxy`（HTTP 和 SOCKS5）。不需要管理员权限。
 
 `Run` 通过 `notify(Status)` 报告进度。验证码通过 `Status.OTP` 通道传回。取消 context 就是断开连接，`Run` 在关闭通道后才返回。
@@ -39,17 +39,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 管理员辅助程序
 
-`cmd/zvpn-net` 以 root 身份运行一次：检查调用方的 pid 和 uid，重新检查网段冲突，创建 utun 和路由，再通过 Unix socket 把文件描述符交给主程序。主程序关闭描述符后，系统会移除接口和路由。
+在 macOS 上，`cmd/zvpn-net` 以 root 身份运行一次：检查调用方的 pid 和 uid，重新检查网段冲突，创建 utun 和路由，再通过 Unix socket 把文件描述符交给主程序。主程序关闭描述符后，系统会移除接口和路由。
 
-- `make app` 临时生成 `internal/network/helper_generated.go`，把辅助程序嵌入主程序，结束后删除。直接 `go run .` 时没有辅助程序，`network.HasHelper()` 返回 `false`，只能用本地代理。
+- `make app` 临时生成 `internal/network/helper_generated_darwin.go`，把辅助程序嵌入主程序，结束后删除。直接 `go run .` 时没有辅助程序，`network.HasHelper()` 返回 `false`，只能用本地代理。
 - 不要把辅助程序作为单独的 Mach-O 文件放进 `mygo.json` 的 `resources`。MyGo 会对它重新签名。
 - root 脚本先把辅助程序复制到自己的目录，核对 SHA-256，再运行它。修改 `authorize` 时要保留这个顺序。
+
+在 Windows 上，普通权限的进程不能接管网卡，所以辅助程序在整个连接期间运行：
+
+- 主程序用 UAC 启动 `zvpn-net.exe`，双方通过命名管道的进程号互相核对。管道用 `WriteFrame` 和 `ReadFrame` 传送设置和数据包。
+- 管道关闭时，辅助程序删除网卡并退出。主程序崩溃时也走这条路径，不要让辅助程序脱离管道继续运行。
+- `zvpn-net.exe` 和 `wintun.dll` 由 `make windows-helper` 生成到 `resources/windows-amd64/`，不提交。
+- `ZVPN_TEST_SYSTEM_TUNNEL=1` 打开真实网卡测试。`.github/workflows/windows.yml` 在安装目录里运行它。
 
 ### 凭据和配置
 
 - `Request.Key()` 由网关、用户名、认证域、TLS 名称、指纹和兼容模式算出，用作钥匙串条目名。增加影响登录身份的字段时，要把它加入 `Key()`，避免把旧密码发给新的身份。
 - 密码和验证码不能写入 `preferences`，它会保存为 `settings.json`。
-- `internal/profile` 编辑 INI 时只替换改动的值，保留注释、未知字段、BOM 和换行符。保存前先备份，并检查文件是否被其他程序改过。
+- `internal/profile` 编辑 INI 时只替换改动的值，保留注释、未知字段、BOM、换行符和原编码（UTF-8 或 GB18030）。保存前先备份，并检查文件是否被其他程序改过。
 
 ### 签名和升级
 

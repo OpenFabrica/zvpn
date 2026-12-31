@@ -369,7 +369,11 @@ func (a *application) header(c *ui.Context, p colors, leadingInset float32) {
 	case a.advanced:
 		subpage, closeSubpage = "高级设置", a.discardOptions
 	}
-	ui.Row(c).Height(76).Padding(6, max(contentInset, c.TitleBar().Right+8), 0, leadingInset).Gap(10).Children(func() {
+	topInset := float32(6)
+	if c.TitleBar().Right > 0 {
+		topInset = c.TitleBar().Height
+	}
+	ui.Row(c).Height(70+topInset).Padding(topInset, contentInset, 0, leadingInset).Gap(10).Children(func() {
 		if subpage != "" {
 			iconButton(c, "back", "返回", "chevron.left", 15, c.Theme().Text, c.Theme().SurfaceHover, closeSubpage).Margin(0, 0, 0, -8).Tooltip("返回  Esc")
 		}
@@ -382,7 +386,7 @@ func (a *application) header(c *ui.Context, p colors, leadingInset float32) {
 			ui.Text(c, current.Name).FontSize(21).FontWeight(700).Role(ui.RoleHeading).MaxLines(1).Tooltip(current.Name)
 			ui.Row(c).Gap(6).Children(func() {
 				dot(c, 8, a.stageColor(c, p))
-				ui.Text(c, stateNames[a.status.Stage]).FontSize(12).FontWeight(600)
+				ui.Text(c, stateNames[a.status.Stage]).FontSize(12).FontWeight(600).Shrink(0).SingleLine()
 				ui.Text(c, current.Gateway).FontSize(12).TextColor(p.muted).MinWidth(0).MaxLines(1).Tooltip(current.Gateway)
 				if current.Description != "" {
 					ui.Text(c, current.Description).FontSize(12).TextColor(p.muted).MinWidth(0).MaxLines(1).Tooltip(current.Description)
