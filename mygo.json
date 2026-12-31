@@ -2,7 +2,7 @@
   "name": "ZVPN",
   "slug": "zvpn",
   "identifier": "app.zvpn.desktop",
-  "version": "0.3.0",
+  "version": "0.3.1-dev",
   "out": "build",
   "resources": [
     ".work/ThirdPartyNotices.txt"
