@@ -261,9 +261,9 @@ func replace(path string, data []byte, mode os.FileMode, check func() error) err
 		return err
 	}
 	defer os.Remove(f.Name())
-	_, err = f.Write(data)
+	err = matchPermissions(f, path, mode)
 	if err == nil {
-		err = f.Chmod(mode)
+		_, err = f.Write(data)
 	}
 	if err == nil {
 		err = f.Sync()

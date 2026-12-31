@@ -19,10 +19,11 @@ import (
 )
 
 const (
-	adapterName  = "ZVPN"
-	tunnelMTU    = 1400
-	ringCapacity = 4 << 20
-	setupTimeout = 30 * time.Second
+	adapterName    = "ZVPN"
+	tunnelMTU      = 1400
+	ringCapacity   = 4 << 20
+	setupTimeout   = 30 * time.Second
+	cleanupTimeout = 5 * time.Second
 )
 
 var (
@@ -46,9 +47,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
-	defer cancel()
-	conn, err := winio.DialPipeContext(ctx, os.Args[1])
+	dialing, stopDialing := context.WithTimeout(context.Background(), setupTimeout)
+	defer stopDialing()
+	conn, err := winio.DialPipeContext(dialing, network.PipePrefix+os.Args[1])
 	if err != nil {
 		return err
 	}
@@ -56,7 +57,15 @@ func run() error {
 	if server, err := network.PipePeer(conn, windows.GetNamedPipeServerProcessId); err != nil || uint64(server) != callerID {
 		return errors.New("caller mismatch")
 	}
-	conn.SetDeadline(time.Now().Add(setupTimeout))
+	ctx, disconnect := context.WithCancel(context.Background())
+	defer disconnect()
+	context.AfterFunc(ctx, func() {
+		conn.Close()
+		time.Sleep(cleanupTimeout)
+		os.Exit(1)
+	})
+	setupTimer := time.AfterFunc(setupTimeout, disconnect)
+	defer setupTimer.Stop()
 	reader := bufio.NewReaderSize(conn, 1<<16)
 	request, err := network.ReadFrame(reader)
 	if err != nil {
@@ -66,7 +75,14 @@ func run() error {
 	if err = json.Unmarshal(request, &plan); err != nil {
 		return err
 	}
-	adapter, err := createAdapter(plan)
+	hasInbound := make(chan struct{})
+	go func() {
+		defer close(hasInbound)
+		if _, err := reader.Peek(1); err != nil {
+			disconnect()
+		}
+	}()
+	adapter, err := createAdapter(ctx, plan)
 	if err != nil {
 		return errors.Join(reply(conn, network.SetupResult{Problem: err.Error()}), err)
 	}
@@ -79,8 +95,24 @@ func run() error {
 	if err = reply(conn, network.SetupResult{InterfaceName: adapterName}); err != nil {
 		return err
 	}
-	conn.SetDeadline(time.Time{})
-	return relayPackets(conn, reader, session)
+	setupTimer.Stop()
+	stopEvent, err := windows.CreateEvent(nil, 1, 0, nil)
+	if err != nil {
+		return err
+	}
+	defer windows.CloseHandle(stopEvent)
+	outboundDone := make(chan struct{})
+	go func() {
+		defer close(outboundDone)
+		defer disconnect()
+		sendOutbound(conn, session, stopEvent)
+	}()
+	<-hasInbound
+	err = receiveInbound(reader, session, plan.PacketFilter())
+	disconnect()
+	windows.SetEvent(stopEvent)
+	<-outboundDone
+	return err
 }
 
 func reply(conn net.Conn, result network.SetupResult) error {
@@ -91,7 +123,7 @@ func reply(conn net.Conn, result network.SetupResult) error {
 	return network.WriteFrame(conn, encoded)
 }
 
-func createAdapter(plan network.Plan) (*wintun.Adapter, error) {
+func createAdapter(ctx context.Context, plan network.Plan) (*wintun.Adapter, error) {
 	local, err := network.LocalNetworks()
 	if err != nil {
 		return nil, errAdapter
@@ -104,14 +136,14 @@ func createAdapter(plan network.Plan) (*wintun.Adapter, error) {
 	if err != nil {
 		return nil, errAdapter
 	}
-	if err = configureAdapter(winipcfg.LUID(adapter.LUID()), checked); err != nil {
+	if err = configureAdapter(ctx, winipcfg.LUID(adapter.LUID()), checked); err != nil {
 		adapter.Close()
 		return nil, errRoute
 	}
 	return adapter, nil
 }
 
-func configureAdapter(luid winipcfg.LUID, plan network.Plan) error {
+func configureAdapter(ctx context.Context, luid winipcfg.LUID, plan network.Plan) error {
 	settings, err := luid.IPInterface(windows.AF_INET)
 	if err != nil {
 		return err
@@ -126,30 +158,14 @@ func configureAdapter(luid winipcfg.LUID, plan network.Plan) error {
 		return err
 	}
 	for _, route := range plan.Routes {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if err = luid.AddRoute(route, netip.IPv4Unspecified(), 0); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func relayPackets(conn net.Conn, reader *bufio.Reader, session wintun.Session) error {
-	stopEvent, err := windows.CreateEvent(nil, 1, 0, nil)
-	if err != nil {
-		return err
-	}
-	defer windows.CloseHandle(stopEvent)
-	outboundDone := make(chan struct{})
-	go func() {
-		defer close(outboundDone)
-		defer conn.Close()
-		sendOutbound(conn, session, stopEvent)
-	}()
-	err = receiveInbound(reader, session)
-	windows.SetEvent(stopEvent)
-	conn.Close()
-	<-outboundDone
-	return err
 }
 
 func sendOutbound(conn net.Conn, session wintun.Session, stopEvent windows.Handle) {
@@ -174,11 +190,14 @@ func sendOutbound(conn net.Conn, session wintun.Session, stopEvent windows.Handl
 	}
 }
 
-func receiveInbound(reader *bufio.Reader, session wintun.Session) error {
+func receiveInbound(reader *bufio.Reader, session wintun.Session, filter network.PacketFilter) error {
 	for {
 		packet, err := network.ReadFrame(reader)
 		if err != nil {
 			return err
+		}
+		if isAccepted, err := filter.AcceptsInbound(packet); err != nil || !isAccepted {
+			continue
 		}
 		buffer, err := session.AllocateSendPacket(len(packet))
 		if errors.Is(err, windows.ERROR_BUFFER_OVERFLOW) {

@@ -36,6 +36,7 @@ notices:
 	} >.work/ThirdPartyNotices.txt
 
 windows-helper:
+	@command -v makensis >/dev/null || { echo "缺少 NSIS，先运行 brew install makensis" >&2; exit 1; }
 	mkdir -p .work resources/windows-amd64
 	@set -eu; \
 	archive=.work/wintun-$(WINTUN_VERSION).zip; \

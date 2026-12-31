@@ -39,7 +39,7 @@ var shellExecuteEx = windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecu
 func startElevated(path, arguments string) (windows.Handle, error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	if err := windows.CoInitializeEx(0, apartmentThreadedInit); err == nil {
+	if err := windows.CoInitializeEx(0, apartmentThreadedInit); err == nil || errors.Is(err, windows.Errno(windows.S_FALSE)) {
 		defer windows.CoUninitialize()
 	}
 	file, err := windows.UTF16PtrFromString(path)

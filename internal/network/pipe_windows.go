@@ -7,6 +7,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+const PipePrefix = `\\.\pipe\zvpn-`
+
 func PipePeer(conn net.Conn, queryProcessID func(windows.Handle, *uint32) error) (processID uint32, err error) {
 	pipe, ok := conn.(interface{ Fd() uintptr })
 	if !ok {

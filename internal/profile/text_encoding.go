@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"runtime"
+	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/text/encoding/simplifiedchinese"
@@ -17,21 +19,21 @@ const (
 )
 
 func decodeText(data []byte) (string, textEncoding, error) {
-	if utf8.Valid(data) {
-		if runtime.GOOS == "windows" && isASCII(data) {
-			return string(data), gb18030Text, nil
-		}
+	isUTF8 := utf8.Valid(data)
+	if isUTF8 && (runtime.GOOS != "windows" || hasUTF8Evidence(string(data))) {
 		return string(data), utf8Text, nil
 	}
 	decoded, err := simplifiedchinese.GB18030.NewDecoder().Bytes(data)
-	if err != nil {
-		return "", gb18030Text, err
+	if err == nil {
+		restored, err := encodeText(string(decoded), gb18030Text)
+		if err == nil && bytes.Equal(restored, data) {
+			return string(decoded), gb18030Text, nil
+		}
 	}
-	restored, err := encodeText(string(decoded), gb18030Text)
-	if err != nil || !bytes.Equal(restored, data) {
-		return "", gb18030Text, errors.New("invalid text")
+	if isUTF8 {
+		return string(data), utf8Text, nil
 	}
-	return string(decoded), gb18030Text, nil
+	return "", gb18030Text, errors.New("invalid text")
 }
 
 func encodeText(text string, encoding textEncoding) ([]byte, error) {
@@ -43,6 +45,6 @@ func encodeText(text string, encoding textEncoding) ([]byte, error) {
 	}
 }
 
-func isASCII(data []byte) bool {
-	return !bytes.ContainsFunc(data, func(r rune) bool { return r >= utf8.RuneSelf })
+func hasUTF8Evidence(text string) bool {
+	return strings.HasPrefix(text, "\ufeff") || strings.ContainsFunc(text, func(r rune) bool { return unicode.Is(unicode.Han, r) })
 }

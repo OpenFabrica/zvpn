@@ -19,7 +19,7 @@ import (
 )
 
 type Device struct {
-	packetFilter
+	PacketFilter
 	Name string
 	fd   int
 }
@@ -113,7 +113,7 @@ func Open(ctx context.Context, plan Plan) (*Device, error) {
 		unix.Close(fd)
 		return nil, err
 	}
-	return &Device{packetFilter{plan.VIP, plan.Routes}, name, fd}, nil
+	return &Device{plan.PacketFilter(), name, fd}, nil
 }
 
 func receiveFD(c *net.UnixConn) (int, error) {
@@ -161,7 +161,7 @@ func (d *Device) Receive(ctx context.Context) ([]byte, error) {
 		if n == 0 {
 			return nil, errors.New("utun closed")
 		}
-		if n >= 24 && binary.BigEndian.Uint32(buf) == unix.AF_INET && d.acceptsOutbound(buf[4:n]) {
+		if n >= 24 && binary.BigEndian.Uint32(buf) == unix.AF_INET && d.AcceptsOutbound(buf[4:n]) {
 			return buf[4:n], nil
 		}
 	}
@@ -169,7 +169,7 @@ func (d *Device) Receive(ctx context.Context) ([]byte, error) {
 }
 
 func (d *Device) Inject(p []byte) error {
-	isAccepted, err := d.acceptsInbound(p)
+	isAccepted, err := d.AcceptsInbound(p)
 	if err != nil || !isAccepted {
 		return err
 	}

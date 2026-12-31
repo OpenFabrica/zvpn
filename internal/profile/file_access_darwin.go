@@ -19,3 +19,7 @@ func openLocked(path string) (*os.File, error) {
 }
 
 func replaceFile(replacement, path string) error { return os.Rename(replacement, path) }
+
+func matchPermissions(replacement *os.File, path string, mode os.FileMode) error {
+	return replacement.Chmod(mode)
+}

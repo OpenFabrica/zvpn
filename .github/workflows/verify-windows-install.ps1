@@ -14,7 +14,7 @@ if ($driver.Status -ne 'Valid') { throw "wintun.dll signature: $($driver.Status)
 
 Copy-Item $tunnelTest.FullName $installDirectory
 $env:ZVPN_TEST_SYSTEM_TUNNEL = '1'
-& (Join-Path $installDirectory 'tunnel.test.exe') '-test.v' '-test.run=^(TestSystemTunnel|TestSystemTunnelAfterCrash)$' '-test.timeout=4m'
+& (Join-Path $installDirectory 'tunnel.test.exe') '-test.v' '-test.run=^(TestSystemTunnel|TestSystemTunnelAfterCrash|TestSystemTunnelCanceledDuringSetup)$' '-test.timeout=4m'
 if ($LASTEXITCODE -ne 0) { throw 'system tunnel test failed' }
 Remove-Item (Join-Path $installDirectory 'tunnel.test.exe')
 

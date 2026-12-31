@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
@@ -70,14 +71,30 @@ func startSystemTunnel(ctx context.Context, t *testing.T, stats *Stats) (Status,
 	return Status{}, nil
 }
 
-func waitForAdapterRemoval(t *testing.T) {
+func isHelperRunning(t *testing.T) bool {
+	t.Helper()
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer windows.CloseHandle(snapshot)
+	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
+	for err = windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
+		if windows.UTF16ToString(entry.ExeFile[:]) == "zvpn-net.exe" {
+			return true
+		}
+	}
+	return false
+}
+
+func waitForCleanup(t *testing.T) {
 	t.Helper()
 	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
-		if _, err := net.InterfaceByName("ZVPN"); err != nil {
+		if _, err := net.InterfaceByName("ZVPN"); err != nil && !isHelperRunning(t) {
 			return
 		}
 	}
-	t.Fatal("network adapter was not removed")
+	t.Fatal("helper or network adapter is still present")
 }
 
 func TestSystemTunnel(t *testing.T) {
@@ -129,7 +146,7 @@ func TestSystemTunnel(t *testing.T) {
 		case <-time.After(8 * time.Second):
 			t.Fatal("disconnect hung")
 		}
-		waitForAdapterRemoval(t)
+		waitForCleanup(t)
 		if after := routeTable(t); !slices.Equal(before, after) {
 			t.Fatalf("routes changed\nbefore %v\nafter %v", before, after)
 		}
@@ -167,8 +184,39 @@ func TestSystemTunnelAfterCrash(t *testing.T) {
 	if !isConnected {
 		t.Fatal("child did not connect")
 	}
-	waitForAdapterRemoval(t)
+	waitForCleanup(t)
 	if after := routeTable(t); !slices.Equal(before, after) {
 		t.Fatalf("routes changed\nbefore %v\nafter %v", before, after)
+	}
+}
+
+func TestSystemTunnelCanceledDuringSetup(t *testing.T) {
+	requireSystemTunnel(t)
+	before := routeTable(t)
+	for _, delay := range []time.Duration{0, 50 * time.Millisecond, 150 * time.Millisecond, 400 * time.Millisecond, 800 * time.Millisecond} {
+		ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+		listener, pin := gateway(t, "127.0.0.1:0")
+		go serveOne(ctx, listener, false)
+		request := Request{Gateway: listener.Addr().String(), Settings: Settings{Username: "demo", Pin: pin}, Password: []byte("sample-only")}
+		isConnected := false
+		started := time.Now()
+		err := Run(ctx, request, &fakeVault{}, &Stats{}, func(status Status) {
+			switch status.Stage {
+			case Challenge:
+				go func() { status.OTP <- []byte("123456") }()
+			case Configuring:
+				time.AfterFunc(delay, cancel)
+			case Connected:
+				isConnected = true
+			}
+		})
+		if !errors.Is(err, context.Canceled) {
+			t.Fatal(delay, err)
+		}
+		waitForCleanup(t)
+		t.Logf("canceled after %v, connected %v, clean in %v", delay, isConnected, time.Since(started))
+		if after := routeTable(t); !slices.Equal(before, after) {
+			t.Fatalf("routes changed\nbefore %v\nafter %v", before, after)
+		}
 	}
 }

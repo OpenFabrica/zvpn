@@ -19,11 +19,12 @@ import (
 const (
 	approvalTimeout   = 2 * time.Minute
 	setupTimeout      = 35 * time.Second
-	helperExitTimeout = 5 * time.Second
+	helperExitTimeout = 8 * time.Second
+	writeTimeout      = 5 * time.Second
 )
 
 type Device struct {
-	packetFilter
+	PacketFilter
 	Name   string
 	conn   net.Conn
 	reader *bufio.Reader
@@ -50,23 +51,23 @@ func listenForHelper() (net.Listener, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	name := `\\.\pipe\zvpn-` + rand.Text()
-	listener, err := winio.ListenPipe(name, &winio.PipeConfig{
+	connectionID := rand.Text()
+	listener, err := winio.ListenPipe(PipePrefix+connectionID, &winio.PipeConfig{
 		SecurityDescriptor: fmt.Sprintf("D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;%s)", user.User.Sid),
 		InputBufferSize:    1 << 18,
 		OutputBufferSize:   1 << 18,
 	})
-	return listener, name, err
+	return listener, connectionID, err
 }
 
-func launchHelper(ctx context.Context, path, pipeName string) (windows.Handle, error) {
+func launchHelper(ctx context.Context, path, connectionID string) (windows.Handle, error) {
 	type launch struct {
 		helper windows.Handle
 		err    error
 	}
 	launched := make(chan launch, 1)
 	go func() {
-		helper, err := startElevated(path, fmt.Sprintf("%s %d", pipeName, os.Getpid()))
+		helper, err := startElevated(path, fmt.Sprintf("%s %d", connectionID, os.Getpid()))
 		launched <- launch{helper, err}
 	}()
 	select {
@@ -87,14 +88,14 @@ func Open(ctx context.Context, plan Plan) (*Device, error) {
 	if err != nil {
 		return nil, errors.New("缺少网络组件，请重新安装 ZVPN")
 	}
-	listener, pipeName, err := listenForHelper()
+	listener, connectionID, err := listenForHelper()
 	if err != nil {
 		return nil, err
 	}
 	defer listener.Close()
 	approval, cancelApproval := context.WithTimeout(ctx, approvalTimeout)
 	defer cancelApproval()
-	helper, err := launchHelper(approval, path, pipeName)
+	helper, err := launchHelper(approval, path, connectionID)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +108,12 @@ func Open(ctx context.Context, plan Plan) (*Device, error) {
 		windows.CloseHandle(helper)
 		return nil, errors.New("网络组件没有响应，请重试或改用本地代理")
 	}
-	device := &Device{packetFilter: packetFilter{plan.VIP, plan.Routes}, conn: conn, reader: bufio.NewReaderSize(conn, 1<<16), helper: helper}
+	device := &Device{PacketFilter: plan.PacketFilter(), conn: conn, reader: bufio.NewReaderSize(conn, 1<<16), helper: helper}
+	if err = device.verifyHelper(); err != nil {
+		device.Close()
+		return nil, err
+	}
+	context.AfterFunc(ctx, func() { conn.Close() })
 	stopSetup := context.AfterFunc(setup, func() { conn.Close() })
 	device.Name, err = device.configure(plan)
 	if !stopSetup() && err == nil {
@@ -120,14 +126,18 @@ func Open(ctx context.Context, plan Plan) (*Device, error) {
 	return device, nil
 }
 
-func (d *Device) configure(plan Plan) (interfaceName string, err error) {
+func (d *Device) verifyHelper() error {
 	expected, err := windows.GetProcessId(d.helper)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if client, err := PipePeer(d.conn, windows.GetNamedPipeClientProcessId); err != nil || client != expected {
-		return "", errors.New("网络组件身份验证失败")
+		return errors.New("网络组件身份验证失败")
 	}
+	return nil
+}
+
+func (d *Device) configure(plan Plan) (interfaceName string, err error) {
 	request, err := json.Marshal(plan)
 	if err != nil {
 		return "", err
@@ -166,16 +176,17 @@ func (d *Device) Receive(ctx context.Context) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if d.acceptsOutbound(packet) {
+		if d.AcceptsOutbound(packet) {
 			return packet, nil
 		}
 	}
 }
 
 func (d *Device) Inject(packet []byte) error {
-	isAccepted, err := d.acceptsInbound(packet)
+	isAccepted, err := d.AcceptsInbound(packet)
 	if err != nil || !isAccepted {
 		return err
 	}
+	d.conn.SetWriteDeadline(time.Now().Add(writeTimeout))
 	return WriteFrame(d.conn, packet)
 }

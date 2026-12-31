@@ -25,7 +25,7 @@ func TestDevicePackets(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	d := Device{fd: pair[0], packetFilter: packetFilter{vip: netip.MustParseAddr("10.2.0.6"), routes: []netip.Prefix{netip.MustParsePrefix("10.5.0.7/32")}}}
+	d := Device{fd: pair[0], PacketFilter: PacketFilter{vip: netip.MustParseAddr("10.2.0.6"), routes: []netip.Prefix{netip.MustParsePrefix("10.5.0.7/32")}}}
 	frame := func(src, dst string) []byte {
 		b := make([]byte, 24)
 		binary.BigEndian.PutUint32(b, unix.AF_INET)
